@@ -1,15 +1,39 @@
-@extends('layouts.app')
-@section('title', 'Login | AgencyTrust BD')
+@extends('layouts.guest')
+
+@section('title', 'Sign In — AgencyTrust BD')
+@section('subtitle', 'Sign in as a Student, Migrant Worker, or Agency')
+
 @section('content')
-<main class="mx-auto grid min-h-[70vh] max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2">
-    <div class="rounded-3xl bg-slate-950 p-10 text-white"><p class="text-sm font-bold text-teal-300">WELCOME BACK</p><h1 class="mt-3 text-4xl font-black">Continue to your trusted network.</h1></div>
-    <form method="POST" action="{{ route('login') }}" class="rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">@csrf
-        <h2 class="text-2xl font-black">Sign in</h2>
-        @if($errors->any())<p class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</p>@endif
-        <label class="mt-6 block text-sm font-bold">Email<input name="email" type="email" value="{{ old('email') }}" required class="mt-2 w-full rounded-xl border-slate-200 px-4 py-3"></label>
-        <label class="mt-4 block text-sm font-bold">Password<input name="password" type="password" required class="mt-2 w-full rounded-xl border-slate-200 px-4 py-3"></label>
-        <button class="mt-6 w-full rounded-xl bg-teal-600 px-4 py-3 font-bold text-white">Login</button>
-        <p class="mt-5 text-center text-sm text-slate-500">New here? <a href="{{ route('register') }}" class="font-bold text-teal-700">Create an account</a></p>
+    <form method="POST" action="{{ route('login.store') }}" class="space-y-4">
+        @csrf
+
+        <div>
+            <label for="email" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
+        </div>
+
+        <div>
+            <div class="flex items-center justify-between mb-1">
+                <label for="password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Password</label>
+                <a href="{{ route('password.request') }}" class="text-xs text-emerald-700 dark:text-emerald-400 hover:underline">Forgot password?</a>
+            </div>
+            <input id="password" type="password" name="password" required
+                class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+            <input type="checkbox" name="remember" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+            <span>Keep me signed in</span>
+        </label>
+
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow">
+            Sign In
+        </button>
     </form>
-</main>
+
+    <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-600 dark:text-slate-400 space-y-2">
+        <p>Don't have an account? <a href="{{ route('register') }}" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">Register for free</a></p>
+        <p class="text-slate-400">Are you a platform gatekeeper? <a href="{{ route('admin.login') }}" class="text-slate-600 dark:text-slate-300 hover:underline">Private Admin Login</a></p>
+    </div>
 @endsection

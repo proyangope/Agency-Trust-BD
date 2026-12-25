@@ -2,52 +2,45 @@
 
 namespace App\Providers;
 
-use App\Models\SiteSetting;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\View;
+use App\Models\Agency;
+use App\Models\ConsultationLead;
+use App\Models\Review;
+use App\Models\User;
+use App\Policies\AgencyPolicy;
+use App\Policies\ConsultationLeadPolicy;
+use App\Policies\ReviewPolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        View::composer('layouts.app', function ($view): void {
-            $defaults = [
-                'site_name' => 'AgencyTrust BD',
-                'footer_description' => 'A document-verified directory and consultation network for Bangladeshi students and migrant workers.',
-                'support_email' => 'hello@agencytrustbd.com',
-                'support_phone' => '+880 1700-000000',
-                'address' => 'Dhanmondi, Dhaka, Bangladesh',
-                'facebook_url' => '',
-                'instagram_url' => '',
-                'linkedin_url' => '',
-                'youtube_url' => '',
-                'whatsapp_url' => '',
-                'copyright_text' => 'AgencyTrust BD. All rights reserved.',
-                'privacy_title' => 'Privacy Policy',
-                'terms_title' => 'Terms of Service',
-                'scam_title' => 'Scam Reporting',
-            ];
+        Paginator::useTailwind();
 
-            $settings = $defaults;
-            if (Schema::hasTable('site_settings')) {
-                foreach (array_keys($defaults) as $key) {
-                    $settings[$key] = SiteSetting::value($key, $defaults[$key]);
-                }
-            }
+        Gate::policy(Agency::class, AgencyPolicy::class);
+        Gate::policy(ConsultationLead::class, ConsultationLeadPolicy::class);
+        Gate::policy(Review::class, ReviewPolicy::class);
 
-            $view->with('siteSettings', $settings);
+        Gate::define('access-admin-portal', fn (User $user): bool => $user->isAdmin());
+        Gate::define('access-agency-portal', fn (User $user): bool => $user->isAgency());
+        Gate::define('access-client-portal', fn (User $user): bool => $user->isClient());
+
+        RateLimiter::for('otp-verify', function (Request $request): Limit {
+            return Limit::perMinute(10)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        });
+
+        RateLimiter::for('otp-resend', function (Request $request): Limit {
+            return Limit::perMinute(6)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
         });
     }
 }

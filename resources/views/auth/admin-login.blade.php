@@ -1,13 +1,38 @@
-@extends('layouts.app')
-@section('title', 'Private Admin Login')
+@extends('layouts.guest')
+
+@section('title', 'Admin Gatekeeper Login — AgencyTrust BD')
+@section('body-class', 'bg-slate-900')
+@section('brand-text-class', 'text-white')
+@section('subtitle-class', 'text-slate-300')
+@section('subtitle', 'Private Admin Control Portal • Invite-Only Access')
+
 @section('content')
-<main class="mx-auto max-w-md px-5 py-20">
-    <form method="POST" action="{{ route('admin.login') }}" class="rounded-3xl border border-slate-800 bg-slate-950 p-8 text-white">@csrf
-        <p class="text-xs font-bold uppercase tracking-widest text-teal-300">Restricted area</p><h1 class="mt-3 text-3xl font-black">Admin sign in</h1>
-        @if($errors->any())<p class="mt-4 rounded-lg bg-red-950 p-3 text-sm text-red-300">{{ $errors->first() }}</p>@endif
-        <label class="mt-6 block text-sm font-bold">Email<input name="email" type="email" required class="mt-2 w-full rounded-xl border-slate-700 bg-slate-900 px-4 py-3"></label>
-        <label class="mt-4 block text-sm font-bold">Password<input name="password" type="password" required class="mt-2 w-full rounded-xl border-slate-700 bg-slate-900 px-4 py-3"></label>
-        <button class="mt-6 w-full rounded-xl bg-teal-500 px-4 py-3 font-bold text-slate-950">Sign in securely</button>
+    <div class="mb-4 rounded-xl bg-slate-900 text-slate-100 p-3.5 text-xs flex items-center justify-between">
+        <span>Restricted Gatekeeper Access</span>
+        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">No Public Sign-Up</span>
+    </div>
+
+    <form method="POST" action="{{ route('admin.login.store') }}" class="space-y-4">
+        @csrf
+
+        <div>
+            <label for="email" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Administrator Email</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                class="w-full rounded-xl border-slate-300 text-sm focus:border-slate-800 focus:ring-slate-800">
+        </div>
+
+        <div>
+            <label for="password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password</label>
+            <input id="password" type="password" name="password" required
+                class="w-full rounded-xl border-slate-300 text-sm focus:border-slate-800 focus:ring-slate-800">
+        </div>
+
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow">
+            Sign In to Admin Portal
+        </button>
     </form>
-</main>
+
+    <p class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+        <a href="{{ route('home') }}" class="hover:underline">&larr; Return to Public Directory</a>
+    </p>
 @endsection

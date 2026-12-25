@@ -1,120 +1,37 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
-:root {
-    color-scheme: dark;
-    --future-bg: #060914;
-    --future-panel: rgba(13, 20, 40, 0.82);
-    --future-line: rgba(148, 163, 184, 0.14);
-    --future-cyan: #63e6ff;
-    --future-violet: #9b87f5;
+header.site-sticky-header {
+    view-transition-name: site-header;
 }
 
-html {
-    background: var(--future-bg);
-    scroll-behavior: smooth;
+@keyframes fadeSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-body {
-    background:
-        radial-gradient(circle at 12% 8%, rgba(99, 230, 255, 0.09), transparent 22rem),
-        radial-gradient(circle at 88% 18%, rgba(155, 135, 245, 0.11), transparent 24rem),
-        linear-gradient(180deg, #080b17 0%, #060914 100%);
-    color: #eaf1ff;
-}
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
 
-body::before {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    content: '';
-    pointer-events: none;
-    background-image:
-        linear-gradient(rgba(99, 230, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(99, 230, 255, 0.025) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: linear-gradient(to bottom, black, transparent 82%);
-}
-
-.glass-panel,
-.rounded-2xl.border,
-.rounded-3xl.border {
-    background: var(--future-panel);
-    border-color: var(--future-line);
-    backdrop-filter: blur(18px);
-    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.18);
-}
-
-.rounded-2xl.border-slate-200,
-.rounded-3xl.border-slate-200,
-.border-slate-200 {
-    border-color: var(--future-line) !important;
-}
-
-input, select, textarea {
-    background: rgba(7, 11, 27, 0.92) !important;
-    border-color: rgba(148, 163, 184, 0.18) !important;
-    color: #eef4ff !important;
-}
-
-input::placeholder, textarea::placeholder {
-    color: #74819a;
-}
-
-.bg-white {
-    background: var(--future-panel) !important;
-}
-
-.text-slate-900, .text-slate-950 {
-    color: #edf3ff !important;
-}
-
-.text-slate-600, .text-slate-500 {
-    color: #9ba8bf !important;
-}
-
-.border-t, .divide-y > *, .divide-y {
-    border-color: var(--future-line) !important;
-}
-
-.bg-slate-950 {
-    background: #090d1d !important;
-}
-
-.bg-slate-100 {
-    background: rgba(148, 163, 184, 0.09) !important;
-}
-
-.text-teal-700, .text-teal-600 {
-    color: var(--future-cyan) !important;
-}
-
-.bg-teal-600, .bg-teal-500 {
-    background: linear-gradient(135deg, #64e7ff, #8b72f6) !important;
-    color: #080b17 !important;
-    box-shadow: 0 12px 34px rgba(99, 230, 255, 0.14);
-}
-
-.bg-emerald-50, .bg-sky-50, .bg-amber-50 {
-    background: rgba(99, 230, 255, 0.08) !important;
-}
-
-.text-emerald-700, .text-sky-700 {
-    color: #87e7cf !important;
-}
-
-.hover\:border-teal-300:hover {
-    border-color: rgba(99, 230, 255, 0.5) !important;
-}
-
-footer {
-    background:
-        radial-gradient(circle at 20% 100%, rgba(99, 230, 255, 0.08), transparent 22rem),
-        #050713 !important;
+    main.page-enter,
+    .auth-card-enter {
+        animation: fadeSlideUp 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
 }

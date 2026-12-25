@@ -1,77 +1,128 @@
 @extends('layouts.app')
 
-@section('title', 'Agency Verifications')
+@section('title', 'Agency Verification Queue — Admin Portal')
 
 @section('content')
-<main class="mx-auto max-w-6xl px-5 py-12">
-    <a href="{{ route('admin.dashboard') }}" class="text-sm font-bold text-cyan-300">← Admin dashboard</a>
-
-    <div class="mt-5 flex items-end justify-between gap-5">
-        <div>
-            <p class="text-xs font-bold uppercase tracking-[0.24em] text-cyan-300">Verification gate</p>
-            <h1 class="mt-2 text-4xl font-black">Agency verification queue</h1>
-        </div>
-        <span class="rounded-full border border-cyan-300/20 bg-cyan-300/8 px-4 py-2 text-sm font-bold text-cyan-300">
-            {{ $agencies->count() }} pending
-        </span>
-    </div>
-
-    <div class="mt-8 grid gap-5">
-        @forelse($agencies as $agency)
-            <article class="rounded-2xl border border-white/8 bg-white/[0.025] p-6">
-                <div class="flex flex-col justify-between gap-6 md:flex-row">
-                    <div class="grid gap-4 md:grid-cols-[56px_1fr]">
-                        <div class="grid size-14 place-items-center rounded-2xl border border-cyan-300/20 bg-cyan-300/8 font-black text-cyan-300">
-                            {{ strtoupper(substr($agency->agency_name, 0, 2)) }}
-                        </div>
-                        <div>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <h2 class="text-xl font-bold">{{ $agency->agency_name }}</h2>
-                                <span class="rounded-full border border-amber-300/20 bg-amber-300/8 px-3 py-1 text-xs font-bold text-amber-300">
-                                    {{ $agency->status }}
-                                </span>
-                            </div>
-                            <p class="mt-2 text-sm text-slate-500">{{ $agency->office_address ?: 'Office address not provided' }}</p>
-                            <div class="mt-4 grid gap-2 text-xs text-slate-400 sm:grid-cols-3">
-                                <span>Trade license: {{ $agency->trade_license_doc ? 'Submitted' : 'Not submitted' }}</span>
-                                <span>Owner NID: {{ $agency->owner_nid_doc ? 'Submitted' : 'Not submitted' }}</span>
-                                <span>BMET / Regulatory: {{ $agency->bmet_rl_no ?: 'Not provided' }}</span>
-                            </div>
-                            @if($agency->trade_license_doc || $agency->owner_nid_doc || $agency->office_photo_doc || $agency->regulatory_doc)
-                                <div class="mt-4 flex flex-wrap gap-3 text-xs font-bold text-cyan-300">
-                                    @foreach(['trade_license_doc' => 'Trade license', 'owner_nid_doc' => 'Owner NID', 'office_photo_doc' => 'Office photo', 'regulatory_doc' => 'Regulatory record'] as $field => $label)
-                                        @if($agency->{$field})
-                                            <a href="{{ route('admin.documents.show', ['type' => 'agency', 'id' => $agency->id, 'field' => $field]) }}">{{ $label }} →</a>
-                                        @endif
-                                    @endforeach
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-2">
-                        <form method="POST" action="{{ route('admin.agencies.approve', $agency) }}">
-                            @csrf
-                            <button type="submit" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-black text-slate-950">
-                                Approve
-                            </button>
-                        </form>
-                        <form method="POST" action="{{ route('admin.agencies.reject', $agency) }}">
-                            @csrf
-                            <button type="submit" class="rounded-xl border border-red-400/30 bg-red-400/8 px-5 py-2.5 text-sm font-bold text-red-300">
-                                Reject
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </article>
-        @empty
-            <div class="rounded-3xl border border-dashed border-white/10 bg-white/[0.02] px-6 py-16 text-center">
-                <div class="mx-auto grid size-14 place-items-center rounded-2xl border border-cyan-300/20 bg-cyan-300/8 text-2xl text-cyan-300">✓</div>
-                <h2 class="mt-5 text-xl font-bold">Verification queue is clear</h2>
-                <p class="mt-2 text-sm text-slate-500">No agencies are currently pending or suspended.</p>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Agency Verification Queue</h1>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Inspect confidential licenses privately before publishing agencies to the directory.</p>
             </div>
-        @endforelse
+
+            <div class="flex flex-wrap gap-1.5">
+                @foreach($statuses as $statusOption)
+                    <a href="{{ route('admin.verifications.index', ['status' => $statusOption->value]) }}"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold border {{ $statusFilter === $statusOption->value ? 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800' }}">
+                        {{ $statusOption->value }}
+                    </a>
+                @endforeach
+                <a href="{{ route('admin.verifications.index', ['status' => 'ALL']) }}"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold border {{ $statusFilter === 'ALL' ? 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800' }}">
+                    ALL
+                </a>
+            </div>
+        </div>
+
+        @if($agencies->isEmpty())
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center text-slate-500 dark:text-slate-400">
+                No agencies found under status {{ $statusFilter }}.
+            </div>
+        @else
+            <div class="space-y-6">
+                @foreach($agencies as $agency)
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5" x-data="{ showReject: false }">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ $agency->agency_name }}</h2>
+                                    <x-status-pill :status="$agency->status" />
+                                    <span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">
+                                        Trust Score: {{ $agency->trust_score }}%
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                                    Owner: {{ $agency->user?->full_name }} ({{ $agency->user?->email }}, {{ $agency->user?->phone }}) • {{ $agency->city }}
+                                </p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Services: {{ implode(', ', $agency->services ?? []) ?: 'N/A' }} |
+                                    BMET RL: <strong>{{ $agency->bmet_rl_no ?: 'N/A' }}</strong> |
+                                    MoCAT/ATAB: <strong>{{ $agency->mocat_atab_no ?: 'N/A' }}</strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Confidential Private Document Links (Admin-Only) -->
+                        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Private Verification Files (Admin Viewer)</p>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach([
+                                    'trade_license_doc' => 'Trade License',
+                                    'owner_nid_doc' => 'Owner NID',
+                                    'office_photo_doc' => 'Office Photo',
+                                    'bmet_rl_doc' => 'BMET RL Doc',
+                                    'mocat_atab_doc' => 'MoCAT/ATAB Doc',
+                                ] as $field => $label)
+                                    @if(filled($agency->{$field}))
+                                        <a href="{{ route('admin.documents.show', ['type' => 'agency', 'id' => $agency->agency_id, 'field' => $field]) }}"
+                                            target="_blank" rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400">
+                                            View {{ $label }} &nearr;
+                                        </a>
+                                    @else
+                                        <span class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs">
+                                            {{ $label }}: Missing
+                                        </span>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- Approve & Reject Controls -->
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <form method="POST" action="{{ route('admin.verifications.approve', $agency) }}" class="flex flex-wrap items-center gap-4">
+                                @csrf
+                                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                    <input type="hidden" name="verify_base_docs" value="0">
+                                    <input type="checkbox" name="verify_base_docs" value="1" @checked($agency->base_docs_verified || $agency->hasAllBaseDocsUploaded())
+                                        class="rounded border-slate-300 dark:border-slate-700 text-emerald-600">
+                                    <span>Verify Base Docs (+50%)</span>
+                                </label>
+
+                                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                    <input type="hidden" name="verify_regulatory" value="0">
+                                    <input type="checkbox" name="verify_regulatory" value="1" @checked($agency->regulatory_verified || filled($agency->bmet_rl_no) || filled($agency->mocat_atab_no))
+                                        class="rounded border-slate-300 dark:border-slate-700 text-sky-600">
+                                    <span>Verify BMET / MoCAT License (+20%)</span>
+                                </label>
+
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+                                    Approve &amp; Publish
+                                </button>
+                            </form>
+
+                            <button @click="showReject = !showReject" type="button"
+                                class="px-4 py-2 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-xs font-bold">
+                                Reject with Reason
+                            </button>
+                        </div>
+
+                        <form x-show="showReject" x-cloak method="POST" action="{{ route('admin.verifications.reject', $agency) }}"
+                            class="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 rounded-xl p-4 space-y-3">
+                            @csrf
+                            <label class="block text-xs font-bold text-rose-900 dark:text-rose-300">Rejection Reason (shown to agency) *</label>
+                            <textarea name="rejection_reason" rows="2" required minlength="10" placeholder="Specify missing or invalid verification details..."
+                                class="w-full rounded-xl border-rose-300 text-sm">{{ old('rejection_reason', $agency->rejection_reason) }}</textarea>
+                            <div class="flex justify-end gap-2">
+                                <button @click="showReject = false" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">Cancel</button>
+                                <button type="submit" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Confirm Rejection</button>
+                            </div>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+
+            <div>{{ $agencies->links() }}</div>
+        @endif
     </div>
-</main>
 @endsection

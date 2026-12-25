@@ -1,95 +1,156 @@
 <?php
 
-use App\Http\Controllers\AdminController;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\PortalController;
-use App\Models\Agency;
-use App\Models\Review;
-use App\Models\SiteSetting;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
+use App\Http\Controllers\Admin\ReviewModerationController as AdminReviewModerationController;
+use App\Http\Controllers\Admin\ScamReportController as AdminScamReportController;
+use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
+use App\Http\Controllers\Agency\DashboardController as AgencyDashboardController;
+use App\Http\Controllers\Agency\LeadController as AgencyLeadController;
+use App\Http\Controllers\Agency\ProfileController as AgencyProfileController;
+use App\Http\Controllers\Agency\ReviewController as AgencyReviewController;
+use App\Http\Controllers\Auth\AdminSessionController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Client\BookmarkController;
+use App\Http\Controllers\Client\ConsultationController;
+use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
+use App\Http\Controllers\Client\ProfileController as ClientProfileController;
+use App\Http\Controllers\Client\ReviewController as ClientReviewController;
+use App\Http\Controllers\Client\ScamReportController as ClientScamReportController;
+use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    $agencies = Agency::where('status', 'APPROVED')->latest()->take(6)->get();
-    $reviews = Review::where('status', 'APPROVED')->with(['agency', 'client'])->latest()->take(3)->get();
+/*
+|--------------------------------------------------------------------------
+| Public Discovery Routes (No Login Required)
+|--------------------------------------------------------------------------
+*/
+Route::get('/', [PublicController::class, 'home'])->name('home');
+Route::get('/agencies', [PublicController::class, 'directory'])->name('agencies.index');
+Route::get('/reviews', [PublicController::class, 'reviews'])->name('reviews.index');
+Route::get('/reviews/write', [PublicController::class, 'writeReviewPrompt'])->name('reviews.write');
 
-    return view('welcome', compact('agencies', 'reviews'));
-})->name('home');
+/*
+|--------------------------------------------------------------------------
+| Authentication Routes (Student, Worker, Agency) + Private Admin Login
+|--------------------------------------------------------------------------
+*/
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
 
-Route::get('/agencies', [PortalController::class, 'directory'])->name('agencies.index');
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store');
 
-Route::get('/privacy-policy', function () {
-    return view('pages.policy', [
-        'eyebrow' => 'Legal and data protection',
-        'title' => SiteSetting::value('privacy_title', 'Privacy Policy'),
-        'content' => SiteSetting::value('privacy_content', ''),
-    ]);
-})->name('privacy');
+    Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
 
-Route::get('/terms-of-service', function () {
-    return view('pages.policy', [
-        'eyebrow' => 'Platform terms',
-        'title' => SiteSetting::value('terms_title', 'Terms of Service'),
-        'content' => SiteSetting::value('terms_content', ''),
-    ]);
-})->name('terms');
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.store');
 
-Route::get('/scam-reporting', function () {
-    return view('pages.policy', [
-        'eyebrow' => 'Safety and compliance',
-        'title' => SiteSetting::value('scam_title', 'Scam Reporting'),
-        'content' => SiteSetting::value('scam_content', ''),
-    ]);
-})->name('scam-reporting');
-
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
-    Route::get('/register', [AuthController::class, 'registerForm'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::get('/admin/login', [AuthController::class, 'adminLoginForm'])->name('admin.login');
-    Route::post('/admin/login', [AuthController::class, 'adminLogin']);
+    // Private Admin Login Route (No Public Admin Sign-Up)
+    Route::get('/admin/login', [AdminSessionController::class, 'create'])->name('admin.login');
+    Route::post('/admin/login', [AdminSessionController::class, 'store'])->name('admin.login.store');
 });
 
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
-
-Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', [PortalController::class, 'dashboard'])->name('dashboard');
-    Route::get('/profile', [PortalController::class, 'profile'])->name('profile');
-    Route::post('/profile/student', [PortalController::class, 'updateStudentProfile'])->name('profile.student');
-    Route::post('/profile/worker', [PortalController::class, 'updateWorkerProfile'])->name('profile.worker');
-    Route::get('/my-requests', [PortalController::class, 'myRequests'])->name('my-requests');
-    Route::get('/saved', [PortalController::class, 'saved'])->name('saved');
-    Route::post('/agency/{agency}/consult', [PortalController::class, 'requestConsultation'])->name('consultation.request');
-    Route::post('/agency/{agency}/save', [PortalController::class, 'toggleSaved'])->name('agency.save');
-    Route::post('/agency/{agency}/review', [PortalController::class, 'submitReview'])->name('agency.review');
-    Route::post('/agency/{agency}/report', [PortalController::class, 'submitReport'])->name('agency.report');
-
-    Route::middleware('role:AGENCY')->group(function () {
-        Route::get('/agency/dashboard', [PortalController::class, 'agencyDashboard'])->name('agency.dashboard');
-        Route::get('/agency/profile', [PortalController::class, 'agencyProfileEdit'])->name('agency.profile');
-        Route::post('/agency/profile', [PortalController::class, 'updateAgencyProfile']);
-        Route::get('/agency/leads', [PortalController::class, 'agencyLeads'])->name('agency.leads');
-        Route::post('/agency/leads/{lead}/status', [PortalController::class, 'updateLeadStatus'])->name('agency.leads.status');
-        Route::get('/agency/reviews', [PortalController::class, 'agencyReviews'])->name('agency.reviews');
-        Route::post('/agency/reviews/{review}/reply', [PortalController::class, 'replyToReview'])->name('agency.reviews.reply');
-    });
-
-    Route::middleware('role:ADMIN')->group(function () {
-        Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
-        Route::get('/admin/verifications', [AdminController::class, 'verifications'])->name('admin.verifications');
-        Route::post('/admin/agencies/{agency}/approve', [AdminController::class, 'approveAgency'])->name('admin.agencies.approve');
-        Route::post('/admin/agencies/{agency}/reject', [AdminController::class, 'rejectAgency'])->name('admin.agencies.reject');
-        Route::get('/admin/reviews', [AdminController::class, 'reviews'])->name('admin.reviews');
-        Route::post('/admin/reviews/{review}/approve', [AdminController::class, 'approveReview'])->name('admin.reviews.approve');
-        Route::post('/admin/reviews/{review}/reject', [AdminController::class, 'rejectReview'])->name('admin.reviews.reject');
-        Route::get('/admin/reports', [AdminController::class, 'reports'])->name('admin.reports');
-        Route::post('/admin/reports/{report}/deduct', [AdminController::class, 'deductTrust'])->name('admin.reports.deduct');
-        Route::post('/admin/agencies/{agency}/suspend', [AdminController::class, 'suspendAgency'])->name('admin.agencies.suspend');
-        Route::post('/admin/agencies/{agency}/blacklist', [AdminController::class, 'blacklistAgency'])->name('admin.agencies.blacklist');
-        Route::get('/admin/documents/{type}/{id}', [AdminController::class, 'document'])->name('admin.documents.show');
-        Route::get('/admin/settings', [AdminController::class, 'settings'])->name('admin.settings');
-        Route::post('/admin/settings', [AdminController::class, 'updateSettings'])->name('admin.settings.update');
-    });
+Route::middleware('auth')->group(function (): void {
+    Route::get('/verify-email', [EmailVerificationController::class, 'show'])->name('verification.notice');
+    Route::post('/verify-email', [EmailVerificationController::class, 'verify'])
+        ->middleware('throttle:otp-verify')
+        ->name('verification.verify');
+    Route::post('/verify-email/resend', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:otp-resend')
+        ->name('verification.send');
 });
 
-Route::get('/agency/{agency:slug}', [PortalController::class, 'agencyProfile'])->name('agencies.show');
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('logout');
+
+Route::get('/dashboard', [ClientDashboardController::class, 'index'])
+    ->middleware(['auth', 'ensure.email.verified'])
+    ->name('client.dashboard');
+
+/*
+|--------------------------------------------------------------------------
+| Client Portal Routes (STUDENT & WORKER)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'ensure.email.verified', 'role:STUDENT,WORKER'])->group(function (): void {
+    Route::get('/profile', [ClientProfileController::class, 'edit'])->name('client.profile.edit');
+    Route::put('/profile', [ClientProfileController::class, 'update'])->name('client.profile.update');
+
+    Route::get('/my-requests', [ConsultationController::class, 'index'])->name('client.requests.index');
+    Route::post('/agencies/{agency}/consult', [ConsultationController::class, 'store'])->name('client.consult.store');
+
+    Route::get('/saved', [BookmarkController::class, 'index'])->name('client.saved.index');
+    Route::post('/agencies/{agency}/bookmark', [BookmarkController::class, 'toggle'])->name('client.bookmark.toggle');
+
+    Route::post('/agencies/{agency}/reviews', [ClientReviewController::class, 'store'])->name('client.reviews.store');
+    Route::post('/agencies/{agency}/scam-reports', [ClientScamReportController::class, 'store'])->name('client.reports.store');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Agency Portal Routes (AGENCY)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'ensure.email.verified', 'role:AGENCY'])
+    ->prefix('agency')
+    ->name('agency.')
+    ->group(function (): void {
+        Route::get('/dashboard', [AgencyDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/notifications/mark-read', [AgencyDashboardController::class, 'markNotificationsRead'])->name('notifications.read');
+
+        Route::get('/profile', [AgencyProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('/profile', [AgencyProfileController::class, 'update'])->name('profile.update');
+
+        Route::get('/leads', [AgencyLeadController::class, 'index'])->name('leads.index');
+        Route::get('/leads/{lead}', [AgencyLeadController::class, 'show'])->whereNumber('lead')->name('leads.show');
+        Route::patch('/leads/{lead}/status', [AgencyLeadController::class, 'updateStatus'])->whereNumber('lead')->name('leads.status');
+
+        Route::get('/reviews', [AgencyReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/reviews/{review}/reply', [AgencyReviewController::class, 'reply'])->whereNumber('review')->name('reviews.reply');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Public Agency Profile Route (Numeric constraint avoids /agency/* collisions)
+|--------------------------------------------------------------------------
+*/
+Route::get('/agency/{agency}', [PublicController::class, 'show'])
+    ->whereNumber('agency')
+    ->name('agencies.show');
+
+/*
+|--------------------------------------------------------------------------
+| Admin Gatekeeper Portal Routes (ADMIN)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'ensure.email.verified', 'role:ADMIN'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function (): void {
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/verifications', [AdminVerificationController::class, 'index'])->name('verifications.index');
+        Route::post('/verifications/{agency}/approve', [AdminVerificationController::class, 'approve'])->whereNumber('agency')->name('verifications.approve');
+        Route::post('/verifications/{agency}/reject', [AdminVerificationController::class, 'reject'])->whereNumber('agency')->name('verifications.reject');
+
+        Route::get('/reviews', [AdminReviewModerationController::class, 'index'])->name('reviews.index');
+        Route::post('/reviews/{review}/approve', [AdminReviewModerationController::class, 'approve'])->whereNumber('review')->name('reviews.approve');
+        Route::post('/reviews/{review}/reject', [AdminReviewModerationController::class, 'reject'])->whereNumber('review')->name('reviews.reject');
+
+        Route::get('/reports', [AdminScamReportController::class, 'index'])->name('reports.index');
+        Route::post('/reports/{scamReport}/action', [AdminScamReportController::class, 'takeAction'])->whereNumber('scamReport')->name('reports.action');
+
+        // Private Admin-Only Document & Evidence Viewer
+        Route::get('/documents/{type}/{id}/{field}', [AdminDocumentController::class, 'show'])
+            ->whereIn('type', ['agency', 'review', 'report'])
+            ->whereNumber('id')
+            ->name('documents.show');
+    });
