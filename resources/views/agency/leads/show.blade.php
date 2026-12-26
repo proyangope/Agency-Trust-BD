@@ -7,8 +7,13 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <a href="{{ route('agency.leads.index') }}" class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">&larr; Back to Incoming Leads</a>
-                <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">{{ $lead->client?->full_name }}</h1>
-                <p class="text-sm text-slate-600 dark:text-slate-400">{{ $lead->client_type->label() }} • Received {{ $lead->created_at->format('d M Y, h:i A') }}</p>
+                <div class="flex items-center gap-3 mt-1.5">
+                    <x-avatar :src="$lead->client?->avatar_url" :name="$lead->client?->full_name ?? 'Client'" size="lg" :tone="$lead->client_type->value === 'WORKER' ? 'sky' : 'emerald'" />
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">{{ $lead->client?->full_name }}</h1>
+                        <p class="text-sm text-slate-600 dark:text-slate-400">{{ $lead->client_type->label() }} • Received {{ $lead->created_at->format('d M Y, h:i A') }}</p>
+                    </div>
+                </div>
             </div>
 
             <div class="flex items-center gap-2">
@@ -62,6 +67,19 @@
                         </div>
                     @endif
                 </div>
+            @elseif($lead->client_type->value === 'TOURIST')
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                    <div><span class="text-xs text-slate-500 block">Preferred Country</span><strong>{{ $snapshot['preferred_country'] ?? 'N/A' }}</strong></div>
+                    <div><span class="text-xs text-slate-500 block">Travel Month</span><strong>{{ $snapshot['travel_month'] ?? 'N/A' }}</strong></div>
+                    <div><span class="text-xs text-slate-500 block">Trip Purpose</span><strong>{{ $snapshot['trip_purpose'] ?? 'N/A' }}</strong></div>
+                    <div><span class="text-xs text-slate-500 block">Budget (BDT)</span><strong>{{ !empty($snapshot['budget']) ? '৳ ' . number_format((float) $snapshot['budget']) : 'N/A' }}</strong></div>
+                </div>
+                @if(!empty($snapshot['additional_notes']))
+                    <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-sm">
+                        <span class="text-xs text-slate-500 block">Additional Travel Notes</span>
+                        <p class="text-slate-700 dark:text-slate-300 mt-1">{{ $snapshot['additional_notes'] }}</p>
+                    </div>
+                @endif
             @else
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                     <div><span class="text-xs text-slate-500 block">Preferred Country</span><strong>{{ $snapshot['preferred_country'] ?? 'N/A' }}</strong></div>

@@ -84,22 +84,28 @@
                     <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col justify-between gap-4">
                         <div class="space-y-3">
                             <div class="flex items-start justify-between gap-3">
-                                <div>
+                                <div class="flex items-center gap-3">
                                     @if($review->agency)
-                                        <a href="{{ route('agencies.show', $review->agency_id) }}"
-                                            class="text-base font-bold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400">
-                                            {{ $review->agency->agency_name }}
-                                        </a>
-                                        @if($review->agency->city)
-                                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ $review->agency->city }}</p>
-                                        @endif
+                                        <x-avatar :src="$review->agency->logo_url" :name="$review->agency->agency_name" size="md" shape="square" />
+                                        <div>
+                                            <a href="{{ route('agencies.show', $review->agency_id) }}"
+                                                class="text-base font-bold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400">
+                                                {{ $review->agency->agency_name }}
+                                            </a>
+                                            @if($review->agency->city)
+                                                <p class="text-xs text-slate-500 dark:text-slate-400">{{ $review->agency->city }}</p>
+                                            @endif
+                                        </div>
                                     @endif
                                 </div>
 
                                 <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                                    @if($review->country)
+                                    @php
+                                        $displayCountry = $review->country ?: ($selectedCountry !== '' ? $selectedCountry : collect($review->agency?->target_countries ?? [])->first());
+                                    @endphp
+                                    @if($displayCountry)
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                                            {{ $review->country }}
+                                            {{ $displayCountry }}
                                         </span>
                                     @endif
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
@@ -130,6 +136,7 @@
 
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
                             <div class="flex items-center gap-2">
+                                <x-avatar :src="$review->client?->avatar_url" :name="$review->client?->full_name ?? 'Verified Seeker'" size="xs" :tone="$review->client?->isWorker() ? 'sky' : 'emerald'" />
                                 <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $review->client?->full_name ?? 'Verified Seeker' }}</span>
                                 <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
                                     {{ $review->client?->role?->shortLabel() ?? 'Student' }}

@@ -13,20 +13,23 @@
             };
         @endphp
         <div class="rounded-2xl border p-5 {{ $bannerClass }} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <div class="flex items-center gap-2.5">
-                    <h1 class="text-xl font-bold">{{ $agency->agency_name }}</h1>
-                    <x-status-pill :status="$agency->status" />
+            <div class="flex items-start gap-3.5">
+                <x-avatar :src="$agency->logo_url" :name="$agency->agency_name" size="lg" shape="square" />
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="text-xl font-bold">{{ $agency->agency_name }}</h1>
+                        <x-status-pill :status="$agency->status" />
+                    </div>
+                    <p class="text-sm mt-1">
+                        @if($agency->isApproved())
+                            Your agency is live in the public verified directory. Keep responding to leads promptly to maintain 100% Trust Score!
+                        @elseif($agency->status->value === 'PENDING')
+                            Your profile is hidden from public search until an Admin reviews your Trade License, Owner NID, and Office Photo.
+                        @else
+                            {{ $agency->rejection_reason ?? 'Account verification requires attention before public listing.' }}
+                        @endif
+                    </p>
                 </div>
-                <p class="text-sm mt-1">
-                    @if($agency->isApproved())
-                        Your agency is live in the public verified directory. Keep responding to leads promptly to maintain 100% Trust Score!
-                    @elseif($agency->status->value === 'PENDING')
-                        Your profile is hidden from public search until an Admin reviews your Trade License, Owner NID, and Office Photo.
-                    @else
-                        {{ $agency->rejection_reason ?? 'Account verification requires attention before public listing.' }}
-                    @endif
-                </p>
             </div>
             <a href="{{ route('agency.profile.edit') }}" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 hover:bg-emerald-700">
                 Edit Profile &amp; Upload Papers
@@ -102,11 +105,14 @@
                     <div class="divide-y divide-slate-100">
                         @foreach($recentLeads as $lead)
                             <div class="py-3 flex items-center justify-between gap-2">
-                                <div>
-                                    <a href="{{ route('agency.leads.show', $lead) }}" class="font-semibold text-sm text-slate-900 hover:text-emerald-700">
-                                        {{ $lead->client?->full_name }}
-                                    </a>
-                                    <p class="text-xs text-slate-500">{{ $lead->client_type->value }} • {{ $lead->created_at->diffForHumans() }}</p>
+                                <div class="flex items-center gap-2.5">
+                                    <x-avatar :src="$lead->client?->avatar_url" :name="$lead->client?->full_name ?? 'Client'" size="sm" :tone="$lead->client_type->value === 'WORKER' ? 'sky' : 'emerald'" />
+                                    <div>
+                                        <a href="{{ route('agency.leads.show', $lead) }}" class="font-semibold text-sm text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400">
+                                            {{ $lead->client?->full_name }}
+                                        </a>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $lead->client_type->value }} • {{ $lead->created_at->diffForHumans() }}</p>
+                                    </div>
                                 </div>
                                 <x-status-pill :status="$lead->status" />
                             </div>

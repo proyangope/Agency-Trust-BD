@@ -21,6 +21,7 @@
                     <option value="">All Client Types</option>
                     <option value="STUDENT" @selected($typeFilter === 'STUDENT')>Student</option>
                     <option value="WORKER" @selected($typeFilter === 'WORKER')>Worker</option>
+                    <option value="TOURIST" @selected($typeFilter === 'TOURIST')>Tourist</option>
                 </select>
                 <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Filter</button>
             </form>
@@ -48,17 +49,31 @@
                                 @php $snap = $lead->profile_snapshot ?? []; @endphp
                                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
                                     <td class="px-5 py-4">
-                                        <p class="font-bold text-slate-900">{{ $lead->client?->full_name }}</p>
-                                        <p class="text-xs text-slate-500">{{ $lead->client?->phone }} • {{ $lead->created_at->format('d M Y') }}</p>
+                                        <div class="flex items-center gap-3">
+                                            <x-avatar :src="$lead->client?->avatar_url" :name="$lead->client?->full_name ?? 'Client'" size="sm" :tone="$lead->client_type->value === 'WORKER' ? 'sky' : 'emerald'" />
+                                            <div>
+                                                <p class="font-bold text-slate-900 dark:text-slate-100">{{ $lead->client?->full_name }}</p>
+                                                <p class="text-xs text-slate-500 dark:text-slate-400">{{ $lead->client?->phone }} • {{ $lead->created_at->format('d M Y') }}</p>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td class="px-5 py-4">
-                                        <span class="px-2 py-0.5 rounded-md text-xs font-semibold {{ $lead->client_type->value === 'STUDENT' ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700' }}">
+                                        @php
+                                            $badgeClass = match($lead->client_type->value) {
+                                                'STUDENT' => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
+                                                'TOURIST' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+                                                default => 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
+                                            };
+                                        @endphp
+                                        <span class="px-2 py-0.5 rounded-md text-xs font-semibold {{ $badgeClass }}">
                                             {{ $lead->client_type->value }}
                                         </span>
                                     </td>
-                                    <td class="px-5 py-4 text-xs text-slate-700">
+                                    <td class="px-5 py-4 text-xs text-slate-700 dark:text-slate-300">
                                         @if($lead->client_type->value === 'STUDENT')
                                             <strong>{{ $snap['target_country'] ?? 'N/A' }}</strong> • {{ $snap['intended_major'] ?? '' }}
+                                        @elseif($lead->client_type->value === 'TOURIST')
+                                            <strong>{{ $snap['preferred_country'] ?? 'N/A' }}</strong> • {{ $snap['trip_purpose'] ?? '' }}
                                         @else
                                             <strong>{{ $snap['preferred_country'] ?? 'N/A' }}</strong> • {{ $snap['job_skill'] ?? '' }}
                                         @endif

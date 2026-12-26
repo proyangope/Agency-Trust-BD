@@ -6,18 +6,23 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <!-- Welcome & Profile Completion Banner -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
-                    {{ $user->role->label() }}
-                </span>
-                <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Welcome back, {{ $user->full_name }}</h1>
-                <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                    @if($user->isStudent())
-                        Keep your 4-section academic profile updated for instant 1-click university agency consultations.
-                    @else
-                        Keep your 5-field worker profile complete to match with BMET-verified agencies in one click.
-                    @endif
-                </p>
+            <div class="flex items-center gap-4">
+                <x-avatar :src="$user->avatar_url" :name="$user->full_name" size="xl" :tone="$user->isWorker() ? 'sky' : 'emerald'" />
+                <div>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
+                        {{ $user->role->label() }}
+                    </span>
+                    <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Welcome back, {{ $user->full_name }}</h1>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                        @if($user->isStudent())
+                            Keep your 4-section academic profile updated for instant 1-click university agency consultations.
+                        @elseif($user->isTourist())
+                            Keep your tourist visa profile updated to match with verified travel &amp; visit visa agencies in one click.
+                        @else
+                            Keep your 5-field worker profile complete to match with BMET-verified agencies in one click.
+                        @endif
+                    </p>
+                </div>
             </div>
 
             <div class="w-full lg:w-80 bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 border border-slate-200 dark:border-slate-700 space-y-2">
@@ -50,7 +55,7 @@
                 <select name="service" class="w-full rounded-xl border-slate-300 text-sm">
                     <option value="">Service Type...</option>
                     @foreach($services as $service)
-                        <option value="{{ $service }}" @selected(($user->isWorker() && $service === 'Work Permit') || ($user->isStudent() && $service === 'Study Abroad'))>{{ $service }}</option>
+                        <option value="{{ $service }}" @selected(($user->isWorker() && $service === 'Work Permit') || ($user->isStudent() && $service === 'Study Abroad') || ($user->isTourist() && $service === 'Tourist Visa'))>{{ $service }}</option>
                     @endforeach
                 </select>
             </div>
@@ -83,11 +88,14 @@
                     <div class="divide-y divide-slate-100">
                         @foreach($recentRequests as $lead)
                             <div class="py-3 flex items-center justify-between gap-3">
-                                <div>
-                                    <a href="{{ route('agencies.show', $lead->agency_id) }}" class="font-semibold text-sm text-slate-900 hover:text-emerald-700">
-                                        {{ $lead->agency?->agency_name }}
-                                    </a>
-                                    <p class="text-xs text-slate-500">{{ $lead->agency?->city }} • Sent {{ $lead->created_at->diffForHumans() }}</p>
+                                <div class="flex items-center gap-3">
+                                    <x-avatar :src="$lead->agency?->logo_url" :name="$lead->agency?->agency_name ?? 'Agency'" size="sm" shape="square" />
+                                    <div>
+                                        <a href="{{ route('agencies.show', $lead->agency_id) }}" class="font-semibold text-sm text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400">
+                                            {{ $lead->agency?->agency_name }}
+                                        </a>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $lead->agency?->city }} • Sent {{ $lead->created_at->diffForHumans() }}</p>
+                                    </div>
                                 </div>
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $lead->status->badgeClasses() }}">
                                     {{ $lead->status->clientLabel() }}
@@ -113,13 +121,16 @@
                     <div class="divide-y divide-slate-100">
                         @foreach($savedAgencies as $agency)
                             <div class="py-3 flex items-center justify-between gap-3">
-                                <div>
-                                    <a href="{{ route('agencies.show', $agency) }}" class="font-semibold text-sm text-slate-900 hover:text-emerald-700">
-                                        {{ $agency->agency_name }}
-                                    </a>
-                                    <p class="text-xs text-slate-500">Trust Score: {{ $agency->trust_score }}% • {{ $agency->city }}</p>
+                                <div class="flex items-center gap-3">
+                                    <x-avatar :src="$agency->logo_url" :name="$agency->agency_name" size="sm" shape="square" />
+                                    <div>
+                                        <a href="{{ route('agencies.show', $agency) }}" class="font-semibold text-sm text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400">
+                                            {{ $agency->agency_name }}
+                                        </a>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">Trust Score: {{ $agency->trust_score }}% • {{ $agency->city }}</p>
+                                    </div>
                                 </div>
-                                <a href="{{ route('agencies.show', $agency) }}" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">
+                                <a href="{{ route('agencies.show', $agency) }}" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold">
                                     Open
                                 </a>
                             </div>
@@ -141,11 +152,14 @@
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Submitted Reviews</h3>
                         <div class="space-y-2.5">
                             @forelse($myReviews as $review)
-                                <div class="p-3 rounded-xl border border-slate-200 flex items-start justify-between gap-2">
-                                    <div>
-                                        <p class="font-semibold text-sm text-slate-900">{{ $review->agency?->agency_name }}</p>
-                                        <x-star-rating :rating="$review->rating" class="my-1" />
-                                        <p class="text-xs text-slate-600 line-clamp-2">{{ $review->review_text }}</p>
+                                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <x-avatar :src="$review->agency?->logo_url" :name="$review->agency?->agency_name ?? 'Agency'" size="sm" shape="square" />
+                                        <div>
+                                            <p class="font-semibold text-sm text-slate-900 dark:text-slate-100">{{ $review->agency?->agency_name }}</p>
+                                            <x-star-rating :rating="$review->rating" class="my-1" />
+                                            <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">{{ $review->review_text }}</p>
+                                        </div>
                                     </div>
                                     <x-status-pill :status="$review->status" />
                                 </div>

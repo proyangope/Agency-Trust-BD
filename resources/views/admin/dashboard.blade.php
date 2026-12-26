@@ -15,7 +15,7 @@
         </div>
 
         <!-- Global Metrics -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Registered Students</p>
                 <p class="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-1">{{ $stats['total_students'] }}</p>
@@ -23,6 +23,10 @@
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Registered Workers</p>
                 <p class="text-3xl font-bold text-sky-700 dark:text-sky-400 mt-1">{{ $stats['total_workers'] }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Registered Tourists</p>
+                <p class="text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">{{ $stats['total_tourists'] }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Verified Agencies</p>

@@ -36,7 +36,7 @@
                                 Verify your email address
                             </h1>
                             <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#475569;">
-                                Hello <strong>{{ $user->full_name }}</strong>,<br>
+                                Hello <strong>{{ $recipientName }}</strong>,<br>
                                 Use the 6-digit verification code below to activate your AgencyTrust BD account.
                             </p>
 

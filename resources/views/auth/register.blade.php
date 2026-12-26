@@ -1,7 +1,7 @@
 @extends('layouts.guest')
 
 @section('title', 'Create Account — AgencyTrust BD')
-@section('subtitle', 'Choose your role: Student, Migrant Worker, or Agency')
+@section('subtitle', 'Choose your role: Student, Migrant Worker, Tourist, or Agency')
 
 @section('content')
     <form method="POST" action="{{ route('register.store') }}" class="space-y-4" x-data="{ role: '{{ old('role', 'STUDENT') }}' }">

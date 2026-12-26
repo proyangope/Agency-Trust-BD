@@ -25,6 +25,7 @@ class DashboardController extends Controller
         $stats = [
             'total_students' => User::query()->where('role', UserRole::STUDENT)->count(),
             'total_workers' => User::query()->where('role', UserRole::WORKER)->count(),
+            'total_tourists' => User::query()->where('role', UserRole::TOURIST)->count(),
             'verified_agencies' => Agency::query()->where('status', AgencyStatus::APPROVED)->count(),
             'total_leads' => ConsultationLead::query()->count(),
             'pending_verifications' => $pendingVerifications,

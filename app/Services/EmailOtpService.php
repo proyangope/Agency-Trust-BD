@@ -2,13 +2,23 @@
 
 namespace App\Services;
 
+use App\Enums\AgencyStatus;
+use App\Enums\UserRole;
 use App\Mail\EmailVerificationOtpMail;
+use App\Models\Agency;
 use App\Models\EmailVerificationOtp;
+use App\Models\PendingRegistration;
+use App\Models\StudentProfile;
+use App\Models\TouristProfile;
 use App\Models\User;
+use App\Models\WorkerProfile;
+use Carbon\CarbonInterface;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class EmailOtpService
 {
@@ -19,7 +29,201 @@ class EmailOtpService
     public const MAX_ATTEMPTS = 5;
 
     /**
-     * Issue a fresh 6-digit OTP for the user and attempt email delivery safely.
+     * Create (or replace) a pending registration record and send its 6-digit OTP email.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{pending: PendingRegistration, mail_sent: bool}
+     */
+    public function createPendingRegistration(array $validated, ?string $previousToken = null): array
+    {
+        $code = (string) random_int(100000, 999999);
+        $email = (string) $validated['email'];
+        $phone = isset($validated['phone']) ? (string) $validated['phone'] : null;
+
+        $pending = DB::transaction(function () use ($validated, $previousToken, $code, $email, $phone): PendingRegistration {
+            PendingRegistration::query()
+                ->where(function ($query) use ($previousToken, $email, $phone): void {
+                    if ($previousToken) {
+                        $query->orWhere('token', $previousToken);
+                    }
+                    $query->orWhere('email', $email);
+                    if ($phone) {
+                        $query->orWhere('phone', $phone);
+                    }
+                })
+                ->delete();
+
+            return PendingRegistration::create([
+                'token' => Str::random(64),
+                'email' => $email,
+                'phone' => $phone,
+                'payload' => [
+                    'full_name' => (string) $validated['full_name'],
+                    'email' => $email,
+                    'phone' => $phone,
+                    'role' => (string) $validated['role'],
+                    'agency_name' => $validated['agency_name'] ?? null,
+                    'password_hash' => Hash::make((string) $validated['password']),
+                ],
+                'otp_hash' => Hash::make($code),
+                'expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES),
+                'attempts' => 0,
+                'sent_at' => now(),
+            ]);
+        });
+
+        $mailSent = $this->deliverOtpEmail(
+            $pending->email,
+            (string) ($pending->payload['full_name'] ?? 'there'),
+            $code,
+            ['pending_id' => $pending->id]
+        );
+
+        return [
+            'pending' => $pending,
+            'mail_sent' => $mailSent,
+        ];
+    }
+
+    /**
+     * Re-issue a fresh 6-digit OTP for an existing pending registration.
+     *
+     * @return array{pending: PendingRegistration, mail_sent: bool}
+     */
+    public function resendPendingOtp(PendingRegistration $pending): array
+    {
+        $code = (string) random_int(100000, 999999);
+
+        $pending->forceFill([
+            'otp_hash' => Hash::make($code),
+            'expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES),
+            'attempts' => 0,
+            'sent_at' => now(),
+        ])->save();
+
+        $mailSent = $this->deliverOtpEmail(
+            $pending->email,
+            (string) ($pending->payload['full_name'] ?? 'there'),
+            $code,
+            ['pending_id' => $pending->id]
+        );
+
+        return [
+            'pending' => $pending,
+            'mail_sent' => $mailSent,
+        ];
+    }
+
+    /**
+     * Verify a pending registration's 6-digit OTP and atomically create the verified User & role profile.
+     *
+     * @return array{status: 'verified'|'expired'|'locked'|'invalid'|'conflict', attempts_left: int, user: User|null, message: string|null}
+     */
+    public function verifyPendingRegistration(PendingRegistration $pending, string $code): array
+    {
+        if ($pending->isExpired()) {
+            $pending->delete();
+
+            return ['status' => 'expired', 'attempts_left' => 0, 'user' => null, 'message' => null];
+        }
+
+        if (! Hash::check($code, $pending->otp_hash)) {
+            $pending->increment('attempts');
+            $attempts = (int) $pending->fresh()->attempts;
+
+            if ($attempts >= self::MAX_ATTEMPTS) {
+                $pending->delete();
+
+                return ['status' => 'locked', 'attempts_left' => 0, 'user' => null, 'message' => null];
+            }
+
+            return [
+                'status' => 'invalid',
+                'attempts_left' => max(0, self::MAX_ATTEMPTS - $attempts),
+                'user' => null,
+                'message' => null,
+            ];
+        }
+
+        $conflictMessage = null;
+
+        /** @var User|null $createdUser */
+        $createdUser = DB::transaction(function () use ($pending, &$conflictMessage): ?User {
+            if (User::where('email', $pending->email)->exists()) {
+                $conflictMessage = 'This email address has already been verified by another account. Please register again or sign in.';
+                $pending->delete();
+
+                return null;
+            }
+
+            if (filled($pending->phone) && User::where('phone', $pending->phone)->exists()) {
+                $conflictMessage = 'This mobile number has already been verified by another account. Please register with another number or sign in.';
+                $pending->delete();
+
+                return null;
+            }
+
+            $payload = $pending->payload ?? [];
+            $role = UserRole::from((string) ($payload['role'] ?? UserRole::STUDENT->value));
+
+            $user = User::create([
+                'full_name' => (string) $payload['full_name'],
+                'email' => $pending->email,
+                'phone' => $pending->phone,
+                'password_hash' => (string) $payload['password_hash'],
+                'role' => $role,
+            ]);
+
+            $user->forceFill(['email_verified_at' => now()])->save();
+
+            if ($role === UserRole::STUDENT) {
+                StudentProfile::create(['user_id' => $user->user_id]);
+            } elseif ($role === UserRole::WORKER) {
+                WorkerProfile::create(['user_id' => $user->user_id]);
+            } elseif ($role === UserRole::TOURIST) {
+                TouristProfile::create(['user_id' => $user->user_id]);
+            } elseif ($role === UserRole::AGENCY) {
+                Agency::create([
+                    'user_id' => $user->user_id,
+                    'agency_name' => (string) ($payload['agency_name'] ?? $payload['full_name']),
+                    'whatsapp_no' => $pending->phone,
+                    'phone_no' => $pending->phone,
+                    'status' => AgencyStatus::PENDING,
+                    'trust_score' => 0,
+                ]);
+            }
+
+            $pending->delete();
+
+            return $user;
+        });
+
+        if (! $createdUser) {
+            return [
+                'status' => 'conflict',
+                'attempts_left' => 0,
+                'user' => null,
+                'message' => $conflictMessage ?? 'Unable to complete registration. Please register again.',
+            ];
+        }
+
+        event(new Registered($createdUser));
+
+        return [
+            'status' => 'verified',
+            'attempts_left' => 0,
+            'user' => $createdUser,
+            'message' => null,
+        ];
+    }
+
+    public function pendingCooldownRemainingSeconds(PendingRegistration $pending): int
+    {
+        return $this->calculateCooldown($pending->sent_at);
+    }
+
+    /**
+     * Issue a fresh 6-digit OTP for an existing unverified User and attempt email delivery safely.
      *
      * @return array{otp: EmailVerificationOtp, mail_sent: bool}
      */
@@ -39,19 +243,7 @@ class EmailOtpService
             ]);
         });
 
-        $mailSent = true;
-
-        try {
-            Mail::to($user->email)->send(new EmailVerificationOtpMail($user, $code, self::OTP_TTL_MINUTES));
-        } catch (\Throwable $e) {
-            $mailSent = false;
-
-            Log::warning('Failed to send email verification OTP.', [
-                'user_id' => $user->user_id,
-                'email' => $user->email,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        $mailSent = $this->deliverOtpEmail($user->email, $user->full_name, $code, ['user_id' => $user->user_id]);
 
         return [
             'otp' => $otp,
@@ -60,7 +252,7 @@ class EmailOtpService
     }
 
     /**
-     * Verify a 6-digit OTP against the user's latest code, enforcing expiration and attempt limits.
+     * Verify a 6-digit OTP against an existing User's latest code, enforcing expiration and attempt limits.
      *
      * @return array{status: 'verified'|'missing'|'expired'|'locked'|'invalid', attempts_left: int}
      */
@@ -110,13 +302,7 @@ class EmailOtpService
             ->latest('id')
             ->first();
 
-        if (! $latest || ! $latest->sent_at) {
-            return 0;
-        }
-
-        $elapsed = max(0, now()->getTimestamp() - $latest->sent_at->getTimestamp());
-
-        return max(0, self::RESEND_COOLDOWN_SECONDS - $elapsed);
+        return $this->calculateCooldown($latest?->sent_at);
     }
 
     public function hasActiveUnexpiredOtp(User $user): bool
@@ -124,5 +310,35 @@ class EmailOtpService
         return EmailVerificationOtp::where('user_id', $user->user_id)
             ->where('expires_at', '>', now())
             ->exists();
+    }
+
+    private function calculateCooldown(?CarbonInterface $sentAt): int
+    {
+        if (! $sentAt) {
+            return 0;
+        }
+
+        $elapsed = max(0, now()->getTimestamp() - $sentAt->getTimestamp());
+
+        return max(0, self::RESEND_COOLDOWN_SECONDS - $elapsed);
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private function deliverOtpEmail(string $email, string $recipientName, string $code, array $context = []): bool
+    {
+        try {
+            Mail::to($email)->send(new EmailVerificationOtpMail($recipientName, $code, self::OTP_TTL_MINUTES));
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send email verification OTP.', array_merge($context, [
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]));
+
+            return false;
+        }
     }
 }

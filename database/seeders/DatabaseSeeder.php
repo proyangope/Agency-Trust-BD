@@ -30,7 +30,7 @@ class DatabaseSeeder extends Seeder
                 'email' => 'admin@agencytrust.bd',
                 'email_verified_at' => now(),
                 'password_hash' => Hash::make('Admin@12345'),
-                'phone' => '+8801700000001',
+                'phone' => '+8801758123600',
                 'role' => UserRole::ADMIN,
             ]);
 
@@ -348,6 +348,7 @@ class DatabaseSeeder extends Seeder
             Review::create([
                 'client_user_id' => $studentOne->user_id,
                 'agency_id' => $horizonAgency->agency_id,
+                'country' => 'UK',
                 'rating' => 5,
                 'review_text' => 'Transparent guidance from offer letter to UK CAS issuance. No hidden charges—everything matched the official university invoice.',
                 'proof_doc' => 'private/review-proofs/horizon-uk-cas-letter.pdf',
@@ -362,6 +363,7 @@ class DatabaseSeeder extends Seeder
             Review::create([
                 'client_user_id' => $studentTwo->user_id,
                 'agency_id' => $horizonAgency->agency_id,
+                'country' => 'Canada',
                 'rating' => 5,
                 'review_text' => 'Helpful counselors in Banani office. They clearly explained Canadian GIC and tuition requirements before I signed anything.',
                 'proof_doc' => 'private/review-proofs/horizon-canada-receipt.pdf',
@@ -374,6 +376,7 @@ class DatabaseSeeder extends Seeder
             Review::create([
                 'client_user_id' => $workerOne->user_id,
                 'agency_id' => $alBarakaAgency->agency_id,
+                'country' => 'Saudi Arabia',
                 'rating' => 5,
                 'review_text' => 'Received genuine BMET smart card and Saudi electrician employment visa within the promised timeline. Completely honest dealing.',
                 'proof_doc' => 'private/review-proofs/albaraka-bmet-visa.pdf',
@@ -389,6 +392,7 @@ class DatabaseSeeder extends Seeder
             Review::create([
                 'client_user_id' => $workerTwo->user_id,
                 'agency_id' => $sylhetBridgeAgency->agency_id,
+                'country' => 'Romania',
                 'rating' => 4,
                 'review_text' => 'Good communication regarding Romania work permit documentation steps.',
                 'proof_doc' => 'private/review-proofs/sylhet-romania-letter.pdf',

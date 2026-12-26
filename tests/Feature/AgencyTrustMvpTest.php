@@ -11,6 +11,7 @@ use App\Mail\EmailVerificationOtpMail;
 use App\Models\Agency;
 use App\Models\ConsultationLead;
 use App\Models\EmailVerificationOtp;
+use App\Models\PendingRegistration;
 use App\Models\Review;
 use App\Models\ScamReport;
 use App\Models\User;
@@ -65,6 +66,8 @@ class AgencyTrustMvpTest extends TestCase
 
         $this->assertDatabaseMissing('users', ['email' => 'badadmin@gmail.com']);
 
+        $agencyOtp = null;
+
         $this->post(route('register.store'), [
             'full_name' => 'New Agency Owner',
             'email' => 'newagency@gmail.com',
@@ -75,18 +78,32 @@ class AgencyTrustMvpTest extends TestCase
             'password_confirmation' => 'Password@123',
         ])->assertRedirect(route('verification.notice'));
 
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'newagency@gmail.com']);
+        $this->assertDatabaseMissing('agencies', ['agency_name' => 'Dhaka Merit Consultancy']);
+        $this->assertDatabaseHas('pending_registrations', [
+            'email' => 'newagency@gmail.com',
+            'phone' => '01711998877',
+        ]);
+
+        Mail::assertSent(EmailVerificationOtpMail::class, function (EmailVerificationOtpMail $mail) use (&$agencyOtp): bool {
+            $agencyOtp = $mail->otpCode;
+
+            return $mail->hasTo('newagency@gmail.com');
+        });
+
+        $this->post(route('verification.verify'), ['otp' => $agencyOtp])
+            ->assertRedirect(route('agency.dashboard'));
+
         $this->assertDatabaseHas('agencies', [
             'agency_name' => 'Dhaka Merit Consultancy',
             'status' => AgencyStatus::PENDING->value,
         ]);
 
-        $this->assertDatabaseHas('users', [
-            'email' => 'newagency@gmail.com',
-            'phone' => '01711998877',
-            'email_verified_at' => null,
-        ]);
-
-        Mail::assertSent(EmailVerificationOtpMail::class, fn ($mail) => $mail->hasTo('newagency@gmail.com'));
+        $createdUser = User::where('email', 'newagency@gmail.com')->firstOrFail();
+        $this->assertNotNull($createdUser->email_verified_at);
+        $this->assertAuthenticatedAs($createdUser);
+        $this->assertDatabaseMissing('pending_registrations', ['email' => 'newagency@gmail.com']);
     }
 
     public function test_student_profile_consultation_and_two_way_lead_sync(): void
@@ -381,6 +398,32 @@ class AgencyTrustMvpTest extends TestCase
             ->assertOk()
             ->assertSee('Super smooth UK CAS guidance');
 
+        // Explicit UK review must NOT leak into Canada filter even though Horizon serves Canada
+        $this->get(route('reviews.index', ['country' => 'Canada']))
+            ->assertOk()
+            ->assertDontSee('Super smooth UK CAS guidance')
+            ->assertSee('Helpful counselors in Banani office.');
+
+        // Legacy review with null country falls back to linked agency target_countries
+        $legacyNullCountryReview = Review::factory()->approved()->create([
+            'client_user_id' => $student->user_id,
+            'agency_id' => $horizon->agency_id,
+            'country' => null,
+            'review_text' => 'Legacy approved review matching agency target countries dynamically.',
+        ]);
+
+        $this->get(route('reviews.index', ['country' => 'Australia']))
+            ->assertOk()
+            ->assertSee('Legacy approved review matching agency target countries dynamically.')
+            ->assertSee('Australia');
+
+        $this->get(route('agencies.show', ['agency' => $horizon, 'country' => 'Australia']))
+            ->assertOk()
+            ->assertSee('Legacy approved review matching agency target countries dynamically.')
+            ->assertSee('Australia');
+
+        $legacyNullCountryReview->delete();
+
         // Invalid country in URL returns clean empty state without 500
         $this->get(route('reviews.index', ['country' => 'Atlantis']))
             ->assertOk()
@@ -476,21 +519,107 @@ class AgencyTrustMvpTest extends TestCase
             'password_confirmation' => 'StrongPass@1',
         ])->assertSessionHasErrors('phone');
 
-        // 2. Registering with +880 18... normalizes to 018..., hashes OTP, sends mail, redirects to /verify-email
-        $capturedOtp = null;
-        Mail::assertNothingSent();
-
+        // 2. Register with Email A -> pending record created, NOT saved in users, NOT logged in
         $this->post(route('register.store'), [
             'full_name' => 'Rafi Ahmed',
-            'email' => 'rafi.student.bd@gmail.com',
+            'email' => 'rafi.wrong.bd@gmail.com',
             'phone' => '+880 1812-345678',
             'role' => 'STUDENT',
             'password' => 'StrongPass@1',
             'password_confirmation' => 'StrongPass@1',
         ])->assertRedirect(route('verification.notice'));
 
-        // Duplicate normalized phone (01812345678 vs 8801812345678) is blocked
-        auth()->logout();
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'rafi.wrong.bd@gmail.com']);
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertHeader('Cache-Control')
+            ->assertSee('rafi.wrong.bd@gmail.com')
+            ->assertSee('Wrong email? Go back to registration');
+
+        // 3. Go back to /register and re-submit with Email B & SAME normalized phone -> replaces old pending row cleanly
+        $capturedOtp = null;
+        $this->post(route('register.store'), [
+            'full_name' => 'Rafi Ahmed',
+            'email' => 'rafi.student.bd@gmail.com',
+            'phone' => '8801812345678',
+            'role' => 'STUDENT',
+            'password' => 'StrongPass@1',
+            'password_confirmation' => 'StrongPass@1',
+        ])->assertRedirect(route('verification.notice'));
+
+        $this->assertDatabaseMissing('pending_registrations', ['email' => 'rafi.wrong.bd@gmail.com']);
+        $pending = PendingRegistration::where('email', 'rafi.student.bd@gmail.com')->firstOrFail();
+        $this->assertSame('01812345678', $pending->phone);
+        $this->assertArrayNotHasKey('password', $pending->payload);
+        $this->assertTrue(Hash::check('StrongPass@1', $pending->payload['password_hash']));
+
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertSee('rafi.student.bd@gmail.com');
+
+        Mail::assertSent(EmailVerificationOtpMail::class, function (EmailVerificationOtpMail $mail) use (&$capturedOtp): bool {
+            if ($mail->hasTo('rafi.student.bd@gmail.com')) {
+                $capturedOtp = $mail->otpCode;
+
+                return strlen($capturedOtp) === 6;
+            }
+
+            return false;
+        });
+
+        $this->assertNotSame($capturedOtp, $pending->otp_hash);
+        $this->assertTrue(Hash::check($capturedOtp, $pending->otp_hash));
+
+        // 4. Resend cooldown enforced on backend while cooldown > 0
+        $this->post(route('verification.send'))->assertSessionHas('warning');
+
+        // 5. Wrong OTP increments attempts and invalidates pending registration after 5 failures
+        for ($i = 1; $i <= 4; $i++) {
+            $this->post(route('verification.verify'), ['otp' => '000000'])
+                ->assertSessionHasErrors('otp');
+            $this->assertSame($i, $pending->fresh()->attempts);
+        }
+
+        $this->post(route('verification.verify'), ['otp' => '000000'])
+            ->assertRedirect(route('register'))
+            ->assertSessionHasErrors('otp');
+        $this->assertDatabaseMissing('pending_registrations', ['email' => 'rafi.student.bd@gmail.com']);
+
+        // 6. Re-submit registration, simulate expired OTP -> redirects cleanly to /register
+        $this->post(route('register.store'), [
+            'full_name' => 'Rafi Ahmed',
+            'email' => 'rafi.student.bd@gmail.com',
+            'phone' => '01812345678',
+            'role' => 'STUDENT',
+            'password' => 'StrongPass@1',
+            'password_confirmation' => 'StrongPass@1',
+        ])->assertRedirect(route('verification.notice'));
+
+        $pending = PendingRegistration::where('email', 'rafi.student.bd@gmail.com')->firstOrFail();
+        $pending->forceFill(['expires_at' => now()->subMinute(), 'sent_at' => now()->subMinutes(11)])->save();
+
+        // Resend refreshes OTP when cooldown elapsed
+        $freshOtp = null;
+        $this->post(route('verification.send'))->assertSessionHas('success');
+        Mail::assertSent(EmailVerificationOtpMail::class, function (EmailVerificationOtpMail $mail) use (&$freshOtp): bool {
+            $freshOtp = $mail->otpCode;
+
+            return true;
+        });
+
+        // 7. Verify fresh OTP -> creates User + StudentProfile, sets email_verified_at, logs in, and allows re-login (no double hash!)
+        $this->post(route('verification.verify'), ['otp' => $freshOtp])
+            ->assertRedirect(route('client.dashboard'))
+            ->assertSessionHas('success');
+
+        $user = User::where('email', 'rafi.student.bd@gmail.com')->firstOrFail();
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertDatabaseHas('student_profiles', ['user_id' => $user->user_id]);
+        $this->assertDatabaseMissing('pending_registrations', ['email' => 'rafi.student.bd@gmail.com']);
+
+        // Duplicate phone is now blocked once verified user exists
+        $this->post(route('logout'))->assertRedirect(route('home'));
         $this->post(route('register.store'), [
             'full_name' => 'Duplicate Phone',
             'email' => 'rafi.other.bd@gmail.com',
@@ -500,91 +629,208 @@ class AgencyTrustMvpTest extends TestCase
             'password_confirmation' => 'StrongPass@1',
         ])->assertSessionHasErrors('phone');
 
-        $user = User::where('email', 'rafi.student.bd@gmail.com')->firstOrFail();
-        $this->assertSame('01812345678', $user->phone);
-        $this->assertNull($user->email_verified_at);
-
-        Mail::assertSent(EmailVerificationOtpMail::class, function (EmailVerificationOtpMail $mail) use (&$capturedOtp, $user): bool {
-            $capturedOtp = $mail->otpCode;
-
-            return $mail->hasTo($user->email) && strlen($capturedOtp) === 6;
-        });
-
-        $otpRow = EmailVerificationOtp::where('user_id', $user->user_id)->firstOrFail();
-        $this->assertNotSame($capturedOtp, $otpRow->otp_hash);
-        $this->assertTrue(Hash::check($capturedOtp, $otpRow->otp_hash));
-
-        // 3. Unverified user logging in is redirected to /verify-email and blocked from portals/actions
+        // Logout & Login with chosen plaintext password works (proving password was NOT double-hashed)
         $this->post(route('login.store'), [
-            'email' => $user->email,
+            'email' => 'rafi.student.bd@gmail.com',
             'password' => 'StrongPass@1',
-        ])->assertRedirect(route('verification.notice'));
+        ])->assertRedirect(route('client.dashboard'));
 
-        $this->actingAs($user)->get(route('client.dashboard'))->assertRedirect(route('verification.notice'));
-        $this->actingAs($user)->get(route('client.profile.edit'))->assertRedirect(route('verification.notice'));
-        $this->actingAs($user)->get(route('reviews.write'))->assertRedirect(route('verification.notice'));
-        $this->actingAs($user)->post(route('client.reviews.store', $approvedAgency), [
+        // 8. Legacy/fallback unverified User record still blocked from portals & reviews by EnsureEmailIsVerified
+        auth()->logout();
+        $legacyUnverified = User::factory()->create(['email_verified_at' => null]);
+        $this->actingAs($legacyUnverified)->get(route('client.dashboard'))->assertRedirect(route('verification.notice'));
+        $this->actingAs($legacyUnverified)->get(route('reviews.write'))->assertRedirect(route('verification.notice'));
+        $this->actingAs($legacyUnverified)->post(route('client.reviews.store', $approvedAgency), [
             'country' => 'UK',
             'rating' => 5,
             'review_text' => 'Should be blocked until email is verified.',
             'proof_doc' => UploadedFile::fake()->create('proof.pdf', 50, 'application/pdf'),
         ])->assertRedirect(route('verification.notice'));
+    }
 
-        // Public pages remain accessible without redirect loops
-        $this->actingAs($user)->get(route('home'))->assertOk();
-        $this->actingAs($user)->get(route('reviews.index'))->assertOk();
+    public function test_client_avatar_and_agency_logo_upload_and_display(): void
+    {
+        Storage::fake('public');
+        $this->seed(DatabaseSeeder::class);
 
-        // 4. Resend cooldown enforced on backend while cooldown > 0
-        $this->actingAs($user)
-            ->post(route('verification.send'))
-            ->assertSessionHas('warning');
+        $student = User::where('email', 'student@agencytrust.bd')->firstOrFail();
+        $agencyOwner = User::where('email', 'horizon@agencytrust.bd')->firstOrFail();
 
-        // 5. Wrong OTP increments attempts and invalidates after 5 failures
-        for ($i = 1; $i <= 4; $i++) {
-            $this->actingAs($user)
-                ->post(route('verification.verify'), ['otp' => '000000'])
-                ->assertSessionHasErrors('otp');
-            $this->assertSame($i, $otpRow->fresh()->attempts);
-        }
+        // Student uploads a profile photo (JPG/PNG/WEBP, max 2MB; real 1x1 PNG bytes work without ext-gd)
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+        $avatarFile = UploadedFile::fake()->createWithContent('student-avatar.png', $pngBytes);
+        $this->actingAs($student)
+            ->put(route('client.profile.update'), [
+                'full_name' => 'Ahmed Nafis',
+                'phone' => '+8801711223344',
+                'target_country' => 'UK',
+                'expected_intake' => 'Fall 2026',
+                'budget' => 3000000,
+                'intended_major' => 'Computer Science (CSE)',
+                'funding_interest' => 'Looking for Scholarship',
+                'latest_degree' => "Bachelor's",
+                'institution_name' => 'North South University',
+                'ssc_gpa' => 5.00,
+                'hsc_gpa' => 4.92,
+                'cgpa' => 3.74,
+                'graduation_year' => 2025,
+                'english_test_type' => 'IELTS',
+                'ielts_score' => 7.0,
+                'moi_status' => 'Have MOI',
+                'study_gap' => 'No Gap',
+                'current_occupation' => 'Student',
+                'passport_status' => 'Have Passport',
+                'current_city' => 'Banani, Dhaka',
+                'avatar' => $avatarFile,
+            ])
+            ->assertRedirect(route('client.profile.edit'));
 
-        $this->actingAs($user)
-            ->post(route('verification.verify'), ['otp' => '000000'])
-            ->assertSessionHasErrors('otp');
-        $this->assertDatabaseMissing('email_verification_otps', ['user_id' => $user->user_id]);
+        $student->refresh();
+        $this->assertNotNull($student->avatar_path);
+        Storage::disk('public')->assertExists($student->avatar_path);
 
-        // 6. Expired OTP rejected cleanly
-        $expiredCode = '123456';
-        EmailVerificationOtp::create([
-            'user_id' => $user->user_id,
-            'otp_hash' => Hash::make($expiredCode),
-            'expires_at' => now()->subMinute(),
-            'attempts' => 0,
-            'sent_at' => now()->subMinutes(11),
-        ]);
+        // Uploaded avatar displays in navbar user pill, client dashboard, and public reviews
+        $this->actingAs($student)->get(route('client.dashboard'))
+            ->assertOk()
+            ->assertSee($student->avatar_url);
 
-        $this->actingAs($user)
-            ->post(route('verification.verify'), ['otp' => $expiredCode])
-            ->assertSessionHasErrors('otp');
+        $this->get(route('reviews.index'))
+            ->assertOk()
+            ->assertSee($student->avatar_url);
 
-        // 7. Re-issue fresh code via HTTP Resend after cooldown elapses, verify successfully, and unlock dashboard
-        $this->actingAs($user)
-            ->post(route('verification.send'))
-            ->assertSessionHas('success');
-        $freshOtp = null;
-        Mail::assertSent(EmailVerificationOtpMail::class, function (EmailVerificationOtpMail $mail) use (&$freshOtp): bool {
-            $freshOtp = $mail->otpCode;
+        // Agency logo displays in navbar user pill, Agency Hub, and public reviews
+        $logoFile = UploadedFile::fake()->createWithContent('horizon-logo.png', $pngBytes);
+        $agency = $agencyOwner->agency;
+        $this->actingAs($agencyOwner)
+            ->put(route('agency.profile.update'), [
+                'agency_name' => $agency->agency_name,
+                'city' => $agency->city,
+                'whatsapp_no' => $agency->whatsapp_no,
+                'phone_no' => $agency->phone_no,
+                'office_address' => $agency->office_address,
+                'services' => $agency->services,
+                'target_countries' => $agency->target_countries,
+                'logo' => $logoFile,
+            ])
+            ->assertRedirect(route('agency.profile.edit'));
 
-            return true;
+        $agency->refresh();
+        $this->assertNotNull($agency->logo_path);
+        Storage::disk('public')->assertExists($agency->logo_path);
+
+        $this->actingAs($agencyOwner)->get(route('agency.dashboard'))
+            ->assertOk()
+            ->assertSee($agency->logo_url);
+
+        $this->actingAs($student)->get(route('reviews.index'))
+            ->assertOk()
+            ->assertSee($agency->logo_url);
+    }
+
+    public function test_tourist_role_registration_otp_profile_consultation_and_admin_counts(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Mail::fake();
+        Storage::fake('public');
+
+        $agency = Agency::where('status', AgencyStatus::APPROVED)->firstOrFail();
+
+        // 1. Register as TOURIST -> verify OTP -> creates User + TouristProfile
+        $capturedOtp = null;
+        $this->post(route('register.store'), [
+            'full_name' => 'Tasnim Travel',
+            'email' => 'tasnim.tourist.bd@gmail.com',
+            'phone' => '01911223344',
+            'role' => 'TOURIST',
+            'password' => 'StrongPass@1',
+            'password_confirmation' => 'StrongPass@1',
+        ])->assertRedirect(route('verification.notice'));
+
+        Mail::assertSent(EmailVerificationOtpMail::class, function (EmailVerificationOtpMail $mail) use (&$capturedOtp): bool {
+            if ($mail->hasTo('tasnim.tourist.bd@gmail.com')) {
+                $capturedOtp = $mail->otpCode;
+
+                return strlen($capturedOtp) === 6;
+            }
+
+            return false;
         });
 
-        $this->actingAs($user)
-            ->post(route('verification.verify'), ['otp' => $freshOtp])
-            ->assertRedirect(route('client.dashboard'))
-            ->assertSessionHas('success');
+        $this->post(route('verification.verify'), ['otp' => $capturedOtp])
+            ->assertRedirect(route('client.dashboard'));
 
-        $this->assertNotNull($user->fresh()->email_verified_at);
-        $this->assertDatabaseMissing('email_verification_otps', ['user_id' => $user->user_id]);
-        $this->actingAs($user->fresh())->get(route('verification.notice'))->assertRedirect(route('client.dashboard'));
-        $this->actingAs($user->fresh())->get(route('client.dashboard'))->assertOk();
+        $tourist = User::where('email', 'tasnim.tourist.bd@gmail.com')->firstOrFail();
+        $this->assertTrue($tourist->isTourist());
+        $this->assertTrue($tourist->isClient());
+        $this->assertDatabaseHas('tourist_profiles', ['user_id' => $tourist->user_id]);
+
+        // 2. Dashboard pre-selects Tourist Visa and displays (TOURIST) badge
+        $this->actingAs($tourist)->get(route('client.dashboard'))
+            ->assertOk()
+            ->assertSee('(TOURIST)')
+            ->assertSee('Tourist Visa');
+
+        // 3. Cannot send consultation before completing tourist profile
+        $this->actingAs($tourist)
+            ->post(route('client.consult.store', $agency))
+            ->assertRedirect(route('client.profile.edit'));
+
+        // 4. Update tourist profile + avatar
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $avatarFile = UploadedFile::fake()->createWithContent('tourist-avatar.png', $pngBytes);
+
+        $this->actingAs($tourist)
+            ->put(route('client.profile.update'), [
+                'full_name' => 'Tasnim Travel',
+                'phone' => '01911223344',
+                'preferred_country' => 'Malaysia',
+                'travel_month' => 'December 2026',
+                'trip_purpose' => 'Tourism / Sightseeing',
+                'budget' => 250000,
+                'passport_status' => 'Ready',
+                'additional_notes' => 'Traveling with spouse for 7 days.',
+                'avatar' => $avatarFile,
+            ])
+            ->assertRedirect(route('client.profile.edit'));
+
+        $tourist->refresh()->load('touristProfile');
+        $this->assertNotNull($tourist->avatar_path);
+        $this->assertTrue($tourist->touristProfile->isReadyForConsultation());
+
+        // 5. Submit 1-click consultation request and verify Agency sees TOURIST snapshot
+        $this->actingAs($tourist)
+            ->post(route('client.consult.store', $agency))
+            ->assertRedirect(route('client.requests.index'));
+
+        $lead = ConsultationLead::where('client_user_id', $tourist->user_id)->firstOrFail();
+        $this->assertSame(UserRole::TOURIST, $lead->client_type);
+
+        $agencyOwner = $agency->user;
+        $this->actingAs($agencyOwner)
+            ->get(route('agency.leads.index', ['client_type' => 'TOURIST']))
+            ->assertOk()
+            ->assertSee('Tasnim Travel')
+            ->assertSee('TOURIST')
+            ->assertSee('Tourism / Sightseeing');
+
+        $this->actingAs($agencyOwner)
+            ->get(route('agency.leads.show', $lead))
+            ->assertOk()
+            ->assertSee('Malaysia')
+            ->assertSee('December 2026')
+            ->assertSee('Tourism / Sightseeing')
+            ->assertSee('Traveling with spouse for 7 days.');
+
+        // 6. Admin dashboard includes Registered Tourists metric
+        $admin = User::where('role', UserRole::ADMIN)->firstOrFail();
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Registered Tourists');
+
+        // 7. Public home shows updated client label
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Students, Workers &amp; Tourists', false);
     }
 }

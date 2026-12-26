@@ -5,13 +5,22 @@
 @section('content')
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-bold text-slate-900">
-                    {{ $user->isStudent() ? 'Student Study Abroad Profile' : 'Migrant Worker 5-Field Profile' }}
-                </h1>
-                <p class="text-xs text-slate-600 mt-1">
-                    Text &amp; numeric details only—no passport, transcript, or NID file uploads are required on your profile.
-                </p>
+            <div class="flex items-center gap-4">
+                <x-avatar :src="$user->avatar_url" :name="$user->full_name" size="xl" :tone="$user->isWorker() ? 'sky' : 'emerald'" />
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                        @if($user->isStudent())
+                            Student Study Abroad Profile
+                        @elseif($user->isTourist())
+                            Tourist &amp; Visit Visa Profile
+                        @else
+                            Migrant Worker 5-Field Profile
+                        @endif
+                    </h1>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                        Text &amp; numeric details only—no passport, transcript, or NID file uploads are required on your profile.
+                    </p>
+                </div>
             </div>
 
             <div class="w-full sm:w-56">
@@ -25,13 +34,13 @@
             </div>
         </div>
 
-        <form method="POST" action="{{ route('client.profile.update') }}" class="space-y-6">
+        <form method="POST" action="{{ route('client.profile.update') }}" enctype="multipart/form-data" class="space-y-6">
             @csrf
             @method('PUT')
 
             <!-- Account Contact Info -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-                <h2 class="text-base font-bold text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-2">Contact Information</h2>
+                <h2 class="text-base font-bold text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-2">Contact Information &amp; Profile Photo</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name *</label>
@@ -42,6 +51,19 @@
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Phone Number (for Direct Contact) *</label>
                         <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" required
                             class="w-full rounded-xl border-slate-300 text-sm">
+                    </div>
+                    <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div id="client-avatar-preview-slot" class="shrink-0">
+                            <x-avatar :src="$user->avatar_url" :name="$user->full_name" size="lg" :tone="$user->isWorker() ? 'sky' : 'emerald'" />
+                        </div>
+                        <div class="flex-1">
+                            <label for="avatar" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                Profile Photo (Optional — JPG/PNG/WEBP, max 2MB)
+                            </label>
+                            <input id="avatar" type="file" name="avatar" accept="image/jpeg,image/png,image/webp"
+                                data-file-preview data-preview-slot="#client-avatar-preview-slot" data-preview-size="h-12 w-12" data-preview-shape="circle"
+                                class="w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 dark:file:bg-slate-800 dark:file:text-slate-200 file:font-semibold">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -201,6 +223,55 @@
                         </div>
                     </div>
                 </div>
+            @elseif($user->isTourist())
+                <!-- Tourist & Visit Visa Profile -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+                    <h2 class="text-base font-bold text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-2">Visit &amp; Travel Visa Details</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Preferred Destination Country *</label>
+                            <select name="preferred_country" required class="w-full rounded-xl border-slate-300 text-sm">
+                                <option value="">Select Country</option>
+                                @foreach($countries as $country)
+                                    <option value="{{ $country }}" @selected(old('preferred_country', $touristProfile->preferred_country) === $country)>{{ $country }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Planned Travel Month *</label>
+                            <input type="text" name="travel_month" value="{{ old('travel_month', $touristProfile->travel_month) }}" required placeholder="e.g., December 2026"
+                                class="w-full rounded-xl border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Trip Purpose *</label>
+                            <select name="trip_purpose" required class="w-full rounded-xl border-slate-300 text-sm">
+                                <option value="">Select Purpose</option>
+                                @foreach($touristPurposes as $purpose)
+                                    <option value="{{ $purpose }}" @selected(old('trip_purpose', $touristProfile->trip_purpose) === $purpose)>{{ $purpose }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimated Budget (BDT)</label>
+                            <input type="number" name="budget" min="20000" max="50000000" value="{{ old('budget', $touristProfile->budget) }}" placeholder="e.g., 250000"
+                                class="w-full rounded-xl border-slate-300 text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Passport Status *</label>
+                            <select name="passport_status" required class="w-full rounded-xl border-slate-300 text-sm">
+                                <option value="">Select Passport Status</option>
+                                @foreach($touristPassportStatuses as $pStatus)
+                                    <option value="{{ $pStatus }}" @selected(old('passport_status', $touristProfile->passport_status) === $pStatus)>{{ $pStatus }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Additional Travel Notes</label>
+                            <textarea name="additional_notes" rows="3" placeholder="Family members traveling, hotel preferences, prior visa history..."
+                                class="w-full rounded-xl border-slate-300 text-sm">{{ old('additional_notes', $touristProfile->additional_notes) }}</textarea>
+                        </div>
+                    </div>
+                </div>
             @else
                 <!-- Streamlined 5-Field Worker Profile -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
@@ -251,7 +322,7 @@
                     Back to Dashboard
                 </a>
                 <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow">
-                    Save Profile (No Files Required)
+                    Save Profile
                 </button>
             </div>
         </form>

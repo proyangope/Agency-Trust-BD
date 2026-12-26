@@ -57,15 +57,13 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/admin/login', [AdminSessionController::class, 'store'])->name('admin.login.store');
 });
 
-Route::middleware('auth')->group(function (): void {
-    Route::get('/verify-email', [EmailVerificationController::class, 'show'])->name('verification.notice');
-    Route::post('/verify-email', [EmailVerificationController::class, 'verify'])
-        ->middleware('throttle:otp-verify')
-        ->name('verification.verify');
-    Route::post('/verify-email/resend', [EmailVerificationController::class, 'resend'])
-        ->middleware('throttle:otp-resend')
-        ->name('verification.send');
-});
+Route::get('/verify-email', [EmailVerificationController::class, 'show'])->name('verification.notice');
+Route::post('/verify-email', [EmailVerificationController::class, 'verify'])
+    ->middleware('throttle:otp-verify')
+    ->name('verification.verify');
+Route::post('/verify-email/resend', [EmailVerificationController::class, 'resend'])
+    ->middleware('throttle:otp-resend')
+    ->name('verification.send');
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
@@ -77,10 +75,10 @@ Route::get('/dashboard', [ClientDashboardController::class, 'index'])
 
 /*
 |--------------------------------------------------------------------------
-| Client Portal Routes (STUDENT & WORKER)
+| Client Portal Routes (STUDENT, WORKER & TOURIST)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'ensure.email.verified', 'role:STUDENT,WORKER'])->group(function (): void {
+Route::middleware(['auth', 'ensure.email.verified', 'role:STUDENT,WORKER,TOURIST'])->group(function (): void {
     Route::get('/profile', [ClientProfileController::class, 'edit'])->name('client.profile.edit');
     Route::put('/profile', [ClientProfileController::class, 'update'])->name('client.profile.update');
 

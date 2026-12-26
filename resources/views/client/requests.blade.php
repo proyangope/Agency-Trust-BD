@@ -39,10 +39,15 @@
                             @foreach($leads as $lead)
                                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
                                     <td class="px-5 py-4">
-                                        <a href="{{ route('agencies.show', $lead->agency_id) }}" class="font-bold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400">
-                                            {{ $lead->agency?->agency_name }}
-                                        </a>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $lead->agency?->city }}</p>
+                                        <div class="flex items-center gap-3">
+                                            <x-avatar :src="$lead->agency?->logo_url" :name="$lead->agency?->agency_name ?? 'Agency'" size="md" shape="square" />
+                                            <div>
+                                                <a href="{{ route('agencies.show', $lead->agency_id) }}" class="font-bold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400">
+                                                    {{ $lead->agency?->agency_name }}
+                                                </a>
+                                                <p class="text-xs text-slate-500 dark:text-slate-400">{{ $lead->agency?->city }}</p>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td class="px-5 py-4 font-bold text-emerald-700 dark:text-emerald-400">{{ $lead->agency?->trust_score }}%</td>
                                     <td class="px-5 py-4">

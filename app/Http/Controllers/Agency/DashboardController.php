@@ -31,7 +31,7 @@ class DashboardController extends Controller
         ];
 
         $recentLeads = $agency->leads()
-            ->with('client:user_id,full_name,phone')
+            ->with('client:user_id,full_name,phone,avatar_path')
             ->latest()
             ->limit(5)
             ->get();

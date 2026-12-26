@@ -67,7 +67,7 @@
                 </div>
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl p-3.5">
                     <p class="text-2xl font-bold text-sky-600 dark:text-sky-400">{{ $stats['registered_seekers'] }}</p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Students &amp; Workers</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Students, Workers &amp; Tourists</p>
                 </div>
             </div>
         </div>
@@ -134,11 +134,16 @@
                 @foreach($recentReviews as $review)
                     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <p class="font-bold text-slate-900 dark:text-slate-100">{{ $review->client?->full_name ?? 'Verified Client' }}</p>
-                                <p class="text-xs text-slate-500 dark:text-slate-400">
-                                    Reviewed <a href="{{ route('agencies.show', $review->agency_id) }}" class="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">{{ $review->agency?->agency_name }}</a>
-                                </p>
+                            <div class="flex items-center gap-3">
+                                <x-avatar :src="$review->client?->avatar_url" :name="$review->client?->full_name ?? 'Verified Client'" size="md" :tone="$review->client?->isWorker() ? 'sky' : 'emerald'" />
+                                <div>
+                                    <p class="font-bold text-slate-900 dark:text-slate-100">{{ $review->client?->full_name ?? 'Verified Client' }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap">
+                                        <span>Reviewed</span>
+                                        <x-avatar :src="$review->agency?->logo_url" :name="$review->agency?->agency_name ?? 'Agency'" size="xs" shape="square" />
+                                        <a href="{{ route('agencies.show', $review->agency_id) }}" class="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">{{ $review->agency?->agency_name }}</a>
+                                    </p>
+                                </div>
                             </div>
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                 ✓ Evidence Verified

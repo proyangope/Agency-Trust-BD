@@ -14,11 +14,14 @@ class EmailVerificationOtpMail extends Mailable
     use Queueable;
     use SerializesModels;
 
+    public readonly string $recipientName;
+
     public function __construct(
-        public readonly User $user,
+        User|string $recipient,
         public readonly string $otpCode,
         public readonly int $expiresInMinutes = 10
     ) {
+        $this->recipientName = $recipient instanceof User ? $recipient->full_name : $recipient;
     }
 
     public function envelope(): Envelope

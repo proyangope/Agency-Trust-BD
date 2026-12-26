@@ -55,17 +55,15 @@
                     </a>
 
                     <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
-                        @if(! $user?->isAdmin())
+                        @guest
                             <a href="{{ route('home') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('home') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}">Home</a>
-                        @endif
-                        @if(! ($user?->isAgency() || $user?->isAdmin()))
                             <a href="{{ route('agencies.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('agencies.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}">Find Agencies</a>
                             <a href="{{ route('reviews.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('reviews.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}">Reviews</a>
-                        @endif
-
-                        @auth
+                        @else
                             @if($user->isClient())
                                 <a href="{{ route('client.dashboard') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('client.dashboard') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">Dashboard</a>
+                                <a href="{{ route('agencies.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('agencies.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}">Find Agencies</a>
+                                <a href="{{ route('reviews.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('reviews.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white' }}">Reviews</a>
                                 <a href="{{ route('client.requests.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('client.requests.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">My Requests</a>
                                 <a href="{{ route('client.saved.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('client.saved.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">Saved</a>
                             @elseif($user->isAgency())
@@ -78,7 +76,7 @@
                                 <a href="{{ route('admin.reviews.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.reviews.*') ? 'bg-slate-900 dark:bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">Reviews Queue</a>
                                 <a href="{{ route('admin.reports.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.reports.*') ? 'bg-slate-900 dark:bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">Scam Reports</a>
                             @endif
-                        @endauth
+                        @endguest
                     </nav>
                 </div>
 
@@ -129,7 +127,12 @@
                         @else
                             <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
                                 <button type="button" @click="open = !open" :aria-expanded="open.toString()"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors">
+                                    class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors">
+                                    <x-avatar
+                                        :src="$user->isAgency() ? $user->agency?->logo_url : $user->avatar_url"
+                                        :name="$user->isAgency() ? ($user->agency?->agency_name ?? $user->full_name) : $user->full_name"
+                                        size="xs"
+                                        :tone="$user->isWorker() ? 'sky' : 'emerald'" />
                                     <span>{{ $user->full_name }}</span>
                                     <span class="text-emerald-700 dark:text-emerald-400">({{ $user->role->value }})</span>
                                     <svg class="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 transition-transform" :class="{ 'rotate-180': open }" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -168,16 +171,15 @@
         </div>
 
         <div x-show="mobileOpen" x-cloak class="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 space-y-1 text-sm">
-            @if(! $user?->isAdmin())
-                <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Home</a>
-            @endif
-            @if(! ($user?->isAgency() || $user?->isAdmin()))
-                <a href="{{ route('agencies.index') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Find Agencies</a>
+            @guest
+                <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('home') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}">Home</a>
+                <a href="{{ route('agencies.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('agencies.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}">Find Agencies</a>
                 <a href="{{ route('reviews.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('reviews.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}">Reviews</a>
-            @endif
-            @auth
+            @else
                 @if($user->isClient())
-                    <a href="{{ route('client.dashboard') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Dashboard</a>
+                    <a href="{{ route('client.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('client.dashboard') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}">Dashboard</a>
+                    <a href="{{ route('agencies.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('agencies.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}">Find Agencies</a>
+                    <a href="{{ route('reviews.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('reviews.*') ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800' }}">Reviews</a>
                     <a href="{{ route('client.profile.edit') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">My Profile</a>
                     <a href="{{ route('client.requests.index') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">My Sent Requests</a>
                     <a href="{{ route('client.saved.index') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Saved Agencies</a>
@@ -196,7 +198,8 @@
                     @csrf
                     <button type="submit" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 dark:text-rose-400 font-medium hover:bg-rose-50 dark:hover:bg-rose-950/50">Logout</button>
                 </form>
-            @else
+            @endguest
+            @guest
                 <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2">
                     <a href="{{ route('login') }}" class="flex-1 text-center px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-medium">Sign In</a>
                     <a href="{{ route('register') }}" class="flex-1 text-center px-3 py-2 rounded-lg bg-emerald-600 text-white font-semibold">Register</a>
@@ -212,22 +215,139 @@
         @yield('content')
     </main>
 
-    <footer class="bg-slate-900 text-slate-300 mt-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div>
-                <p class="font-bold text-white text-lg">AgencyTrust BD</p>
-                <p class="text-sm text-slate-400 mt-1">Verified Directory, 1-Click Consultation Matching &amp; Anti-Scam Platform for Bangladeshi Students &amp; Migrant Workers.</p>
+    <footer class="bg-slate-900 dark:bg-slate-950 border-t border-slate-800 text-slate-300 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
+                <!-- Brand & Role-Contextual Mission -->
+                <div class="lg:col-span-5 space-y-3">
+                    <a href="{{ $user?->isAdmin() ? route('admin.dashboard') : route('home') }}" class="inline-flex items-center gap-2.5">
+                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold text-base shadow-sm">AT</span>
+                        <div class="leading-tight">
+                            <span class="block font-bold text-white text-lg tracking-tight">AgencyTrust <span class="text-emerald-400">BD</span></span>
+                            <span class="block text-[11px] text-slate-400">Verified Migration &amp; Study Abroad Platform</span>
+                        </div>
+                    </a>
+
+                    @if($user?->isAgency())
+                        <p class="text-sm text-slate-400 leading-relaxed max-w-md">
+                            Verified Agency Partner Portal — manage incoming student and worker consultation leads, keep Trade License &amp; BMET/MoCAT credentials verified, and publish transparent replies to client reviews.
+                        </p>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-800/80 text-[11px] font-semibold text-emerald-300">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                            Trade License &amp; Regulatory Verified Partner Network
+                        </div>
+                    @elseif($user?->isAdmin())
+                        <p class="text-sm text-slate-400 leading-relaxed max-w-md">
+                            Admin Gatekeeper Control — private license verification, proof-of-service review moderation, and live trust-score enforcement protecting Bangladeshi applicants.
+                        </p>
+                    @else
+                        <p class="text-sm text-slate-400 leading-relaxed max-w-md">
+                            Bangladesh's document-verified directory for Study Abroad &amp; BMET Work Permits — offering 1-click consultation matching, evidence-verified reviews, and anti-scam protection.
+                        </p>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-semibold text-emerald-300">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                            100% Free Consultation Matching &bull; Zero Hidden Fees
+                        </div>
+                    @endif
+                </div>
+
+                <!-- Role-Specific Quick Links -->
+                <div class="lg:col-span-3 space-y-3">
+                    @if($user?->isAgency())
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-white">Agency Workspace</h3>
+                        <ul class="space-y-2 text-sm text-slate-400">
+                            <li><a href="{{ route('agency.dashboard') }}" class="hover:text-emerald-400 transition-colors">Agency Hub &amp; Trust Meter</a></li>
+                            <li><a href="{{ route('agency.profile.edit') }}" class="hover:text-emerald-400 transition-colors">Business Profile &amp; Licenses</a></li>
+                            <li><a href="{{ route('agency.leads.index') }}" class="hover:text-emerald-400 transition-colors">Incoming Consultation Leads</a></li>
+                            <li><a href="{{ route('agency.reviews.index') }}" class="hover:text-emerald-400 transition-colors">Verified Reviews &amp; Replies</a></li>
+                        </ul>
+                    @elseif($user?->isAdmin())
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-white">Gatekeeper Queues</h3>
+                        <ul class="space-y-2 text-sm text-slate-400">
+                            <li><a href="{{ route('admin.dashboard') }}" class="hover:text-emerald-400 transition-colors">Admin Overview</a></li>
+                            <li><a href="{{ route('admin.verifications.index') }}" class="hover:text-emerald-400 transition-colors">Agency Verifications</a></li>
+                            <li><a href="{{ route('admin.reviews.index') }}" class="hover:text-emerald-400 transition-colors">Review Evidence Queue</a></li>
+                            <li><a href="{{ route('admin.reports.index') }}" class="hover:text-emerald-400 transition-colors">Scam Reports &amp; Trust Control</a></li>
+                        </ul>
+                    @elseif($user?->isClient())
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-white">My Portal</h3>
+                        <ul class="space-y-2 text-sm text-slate-400">
+                            <li><a href="{{ route('client.dashboard') }}" class="hover:text-emerald-400 transition-colors">Applicant Dashboard</a></li>
+                            <li><a href="{{ route('client.profile.edit') }}" class="hover:text-emerald-400 transition-colors">Update My Profile</a></li>
+                            <li><a href="{{ route('client.requests.index') }}" class="hover:text-emerald-400 transition-colors">My Consultation Requests</a></li>
+                            <li><a href="{{ route('client.saved.index') }}" class="hover:text-emerald-400 transition-colors">Saved / Shortlisted Agencies</a></li>
+                        </ul>
+                    @else
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-white">Explore Directory</h3>
+                        <ul class="space-y-2 text-sm text-slate-400">
+                            <li><a href="{{ route('home') }}" class="hover:text-emerald-400 transition-colors">Home</a></li>
+                            <li><a href="{{ route('agencies.index') }}" class="hover:text-emerald-400 transition-colors">Verified Agencies</a></li>
+                            <li><a href="{{ route('agencies.index', ['bmet_only' => 1, 'filter_submitted' => 1]) }}" class="hover:text-emerald-400 transition-colors">BMET Licensed Agencies</a></li>
+                            <li><a href="{{ route('reviews.index') }}" class="hover:text-emerald-400 transition-colors">Country-Wise Verified Reviews</a></li>
+                        </ul>
+                    @endif
+                </div>
+
+                <!-- Trust & Verification Standards -->
+                <div class="lg:col-span-2 space-y-3">
+                    @if($user?->isAgency())
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-white">Trust Score Criteria</h3>
+                        <ul class="space-y-2 text-xs text-slate-400">
+                            <li>Trade License, NID &amp; Office (+50%)</li>
+                            <li>BMET RL / MoCAT License (+20%)</li>
+                            <li>Verified 4–5★ Reviews (+20%)</li>
+                            <li>Lead Response Activity (+10%)</li>
+                        </ul>
+                    @elseif($user?->isAdmin())
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-white">Compliance Policy</h3>
+                        <ul class="space-y-2 text-xs text-slate-400">
+                            <li>Mandatory Base &amp; License Audit</li>
+                            <li>Private Proof-of-Service Review</li>
+                            <li>Immutable Anti-Deletion Policy</li>
+                            <li>Real-Time Trust Score Enforcement</li>
+                        </ul>
+                    @else
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-white">Platform Directory</h3>
+                        <ul class="space-y-2 text-sm text-slate-400">
+                            <li><a href="{{ route('agencies.index', ['service' => 'Study Abroad', 'filter_submitted' => 1]) }}" class="hover:text-emerald-400 transition-colors">Study Abroad Agencies</a></li>
+                            <li><a href="{{ route('agencies.index', ['service' => 'Work Permit', 'filter_submitted' => 1]) }}" class="hover:text-emerald-400 transition-colors">Work Permit Agencies</a></li>
+                            <li><a href="{{ route('reviews.index') }}" class="hover:text-emerald-400 transition-colors">Evidence-Verified Reviews</a></li>
+                        </ul>
+                    @endif
+                </div>
+
+                <!-- Support & Compliance -->
+                <div class="lg:col-span-2 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-white">Support &amp; Office</h3>
+                    <ul class="space-y-2 text-xs text-slate-400">
+                        <li>Dhaka, Bangladesh</li>
+                        <li><a href="mailto:support@agencytrust.bd" class="hover:text-emerald-400 transition-colors">support@agencytrust.bd</a></li>
+                        <li>Sun–Thu, 9:00 AM – 6:00 PM BST</li>
+                    </ul>
+
+                    <div class="pt-2 space-y-1.5 text-xs">
+                        @guest
+                            <div><a href="{{ route('register') }}" class="font-semibold text-emerald-400 hover:underline">Create Free Account &rarr;</a></div>
+                            <div><a href="{{ route('login') }}" class="text-slate-400 hover:text-white transition-colors">Partner &amp; User Sign In</a></div>
+                            <div><a href="{{ route('admin.login') }}" class="text-slate-500 hover:text-slate-300 transition-colors">Admin Gatekeeper</a></div>
+                        @else
+                            <a href="{{ route('home') }}" class="inline-block text-slate-400 hover:text-emerald-400 transition-colors">
+                                View Public Homepage &rarr;
+                            </a>
+                        @endguest
+                    </div>
+                </div>
             </div>
-            <div class="flex flex-wrap gap-5 text-sm">
-                <a href="{{ route('agencies.index') }}" class="hover:text-white">Verified Directory</a>
-                <a href="{{ route('agencies.index', ['bmet_only' => 1, 'filter_submitted' => 1]) }}" class="hover:text-white">BMET Licensed Agencies</a>
-                <a href="{{ route('register') }}" class="hover:text-white">Create Free Account</a>
-                <a href="{{ route('admin.login') }}" class="text-slate-500 hover:text-slate-300">Admin Gatekeeper</a>
+
+            <div class="mt-10 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500">
+                <p>&copy; {{ date('Y') }} AgencyTrust BD. All rights reserved.</p>
+                <p>Confidential License Storage &bull; Immutable Review Policy &bull; Anti-Scam Gatekeeper</p>
             </div>
         </div>
     </footer>
 
     <x-password-toggle-script />
+    <x-file-preview-script />
     @stack('scripts')
 </body>
 </html>

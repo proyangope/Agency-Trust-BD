@@ -22,12 +22,12 @@ class DashboardController extends Controller
             abort(403, 'Access denied for your account role.');
         }
 
-        $user->load(['studentProfile', 'workerProfile']);
+        $user->load(['studentProfile', 'workerProfile', 'touristProfile']);
 
         $completion = $user->activeProfileCompletion();
 
         $recentRequests = $user->consultationLeads()
-            ->with(['agency:agency_id,agency_name,city,trust_score,status,whatsapp_no,phone_no'])
+            ->with(['agency:agency_id,agency_name,logo_path,city,trust_score,status,whatsapp_no,phone_no'])
             ->latest()
             ->limit(5)
             ->get();
@@ -40,7 +40,7 @@ class DashboardController extends Controller
             ->get();
 
         $myReviews = $user->reviews()
-            ->with('agency:agency_id,agency_name')
+            ->with('agency:agency_id,agency_name,logo_path')
             ->latest()
             ->limit(5)
             ->get();

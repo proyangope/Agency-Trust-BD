@@ -199,4 +199,29 @@ final class AgencyOptions
             'No Passport',
         ];
     }
+
+    /**
+     * @return list<string>
+     */
+    public static function touristPurposes(): array
+    {
+        return [
+            'Tourism / Sightseeing',
+            'Family / Friends Visit',
+            'Medical Tourism',
+            'Business / Conference',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function touristPassportStatuses(): array
+    {
+        return [
+            'Ready',
+            'Applied',
+            'No Passport',
+        ];
+    }
 }

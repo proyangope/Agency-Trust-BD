@@ -80,12 +80,18 @@
                 </button>
             </form>
 
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-medium underline underline-offset-2">
-                    Wrong email? Sign out &amp; register again
-                </button>
-            </form>
+            @auth
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-medium underline underline-offset-2">
+                        Wrong email? Sign out &amp; register again
+                    </button>
+                </form>
+            @else
+                <a href="{{ route('register') }}" class="text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 font-medium underline underline-offset-2">
+                    Wrong email? Go back to registration
+                </a>
+            @endauth
         </div>
     </div>
 @endsection

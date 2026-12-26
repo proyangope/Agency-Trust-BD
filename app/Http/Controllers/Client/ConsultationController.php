@@ -19,7 +19,7 @@ class ConsultationController extends Controller
     {
         $leads = $request->user()
             ->consultationLeads()
-            ->with(['agency:agency_id,agency_name,city,office_address,whatsapp_no,phone_no,trust_score,bmet_rl_no,regulatory_verified'])
+            ->with(['agency:agency_id,agency_name,logo_path,city,office_address,whatsapp_no,phone_no,trust_score,bmet_rl_no,regulatory_verified'])
             ->latest()
             ->paginate(10);
 
@@ -33,13 +33,21 @@ class ConsultationController extends Controller
         abort_unless($agency->isApproved(), 404);
 
         $user = $request->user();
-        $user->load(['studentProfile', 'workerProfile']);
+        $user->load(['studentProfile', 'workerProfile', 'touristProfile']);
 
         if ($user->isStudent()) {
             $profile = $user->studentProfile;
             if (! $profile || ! $profile->isReadyForConsultation()) {
                 return redirect()->route('client.profile.edit')
                     ->with('warning', 'Please complete your Student Profile before sending a 1-click consultation request.');
+            }
+            $profile->setRelation('user', $user);
+            $snapshot = $profile->toLeadSnapshot();
+        } elseif ($user->isTourist()) {
+            $profile = $user->touristProfile;
+            if (! $profile || ! $profile->isReadyForConsultation()) {
+                return redirect()->route('client.profile.edit')
+                    ->with('warning', 'Please complete your Tourist Profile before sending a 1-click consultation request.');
             }
             $profile->setRelation('user', $user);
             $snapshot = $profile->toLeadSnapshot();

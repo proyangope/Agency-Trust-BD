@@ -23,9 +23,12 @@
                 @foreach($reviews as $review)
                     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
                         <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <p class="font-bold text-slate-900 dark:text-slate-100">{{ $review->client?->full_name }}</p>
-                                <p class="text-xs text-slate-500 dark:text-slate-400">{{ $review->client?->role?->label() }} • Published {{ $review->moderated_at?->format('d M Y') }}</p>
+                            <div class="flex items-center gap-3">
+                                <x-avatar :src="$review->client?->avatar_url" :name="$review->client?->full_name ?? 'Client'" size="md" :tone="$review->client?->isWorker() ? 'sky' : 'emerald'" />
+                                <div>
+                                    <p class="font-bold text-slate-900 dark:text-slate-100">{{ $review->client?->full_name }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ $review->client?->role?->label() }} • Published {{ $review->moderated_at?->format('d M Y') }}</p>
+                                </div>
                             </div>
                             <x-status-pill :status="$review->status" />
                         </div>

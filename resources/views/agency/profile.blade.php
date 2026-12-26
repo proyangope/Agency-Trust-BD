@@ -57,8 +57,16 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Agency Logo (JPG/PNG/WEBP, max 2MB)</label>
-                        <input type="file" name="logo" accept="image/*"
-                            class="w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 dark:file:bg-slate-800 dark:file:text-slate-200 file:font-semibold">
+                        <div class="flex items-start gap-3">
+                            <div id="agency-logo-preview-slot" class="shrink-0">
+                                <x-avatar :src="$agency->logo_url" :name="$agency->agency_name" size="lg" shape="square" />
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <input type="file" name="logo" accept="image/*"
+                                    data-file-preview data-preview-slot="#agency-logo-preview-slot" data-preview-size="h-12 w-12" data-preview-shape="square"
+                                    class="w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 dark:file:bg-slate-800 dark:file:text-slate-200 file:font-semibold">
+                            </div>
+                        </div>
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">About Your Agency</label>
@@ -118,7 +126,7 @@
                                     {{ filled($agency->{$doc['field']}) ? '✓ Uploaded (Private)' : 'Not uploaded' }}
                                 </span>
                             </div>
-                            <input type="file" name="{{ $doc['field'] }}" accept=".pdf,.jpg,.jpeg,.png"
+                            <input type="file" name="{{ $doc['field'] }}" accept=".pdf,.jpg,.jpeg,.png" data-file-preview
                                 class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white dark:file:bg-slate-900 file:border file:border-slate-300 dark:file:border-slate-700 dark:file:text-slate-200 file:font-semibold">
                         </div>
                     @endforeach
@@ -134,7 +142,7 @@
                         </div>
                         <input type="text" name="bmet_rl_no" value="{{ old('bmet_rl_no', $agency->bmet_rl_no) }}" placeholder="e.g., RL-1482"
                             class="w-full rounded-xl border-slate-300 text-sm">
-                        <input type="file" name="bmet_rl_doc" accept=".pdf,.jpg,.jpeg,.png"
+                        <input type="file" name="bmet_rl_doc" accept=".pdf,.jpg,.jpeg,.png" data-file-preview
                             class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white dark:file:bg-slate-900 dark:file:text-slate-200 file:font-semibold">
                     </div>
 
@@ -147,7 +155,7 @@
                         </div>
                         <input type="text" name="mocat_atab_no" value="{{ old('mocat_atab_no', $agency->mocat_atab_no) }}" placeholder="e.g., ATAB-4419"
                             class="w-full rounded-xl border-slate-300 text-sm">
-                        <input type="file" name="mocat_atab_doc" accept=".pdf,.jpg,.jpeg,.png"
+                        <input type="file" name="mocat_atab_doc" accept=".pdf,.jpg,.jpeg,.png" data-file-preview
                             class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white dark:file:bg-slate-900 dark:file:text-slate-200 file:font-semibold">
                     </div>
                 </div>

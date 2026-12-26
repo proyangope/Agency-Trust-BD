@@ -17,7 +17,7 @@ class ReviewController extends Controller
         $agency = $request->user()->agency()->firstOrFail();
 
         $reviews = $agency->approvedReviews()
-            ->with('client:user_id,full_name,role')
+            ->with('client:user_id,full_name,role,avatar_path')
             ->latest('moderated_at')
             ->paginate(10);
 

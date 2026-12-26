@@ -23,9 +23,9 @@ class LeadController extends Controller
         $typeFilter = $request->string('client_type')->toString();
 
         $leads = $agency->leads()
-            ->with('client:user_id,full_name,email,phone')
+            ->with('client:user_id,full_name,email,phone,avatar_path')
             ->when(in_array($statusFilter, ['NEW', 'VIEWED', 'CONTACTED'], true), fn ($q) => $q->where('status', $statusFilter))
-            ->when(in_array($typeFilter, ['STUDENT', 'WORKER'], true), fn ($q) => $q->where('client_type', $typeFilter))
+            ->when(in_array($typeFilter, ['STUDENT', 'WORKER', 'TOURIST'], true), fn ($q) => $q->where('client_type', $typeFilter))
             ->latest()
             ->paginate(12)
             ->withQueryString();
@@ -51,9 +51,10 @@ class LeadController extends Controller
         }
 
         $lead->load([
-            'client:user_id,full_name,email,phone,role',
+            'client:user_id,full_name,email,phone,role,avatar_path',
             'client.studentProfile',
             'client.workerProfile',
+            'client.touristProfile',
         ]);
 
         return view('agency.leads.show', [

@@ -30,7 +30,7 @@ class NewConsultationLeadNotification extends Notification
         $snapshot = $this->lead->profile_snapshot ?? [];
         $clientName = $snapshot['full_name'] ?? $this->lead->client?->full_name ?? 'A client';
         $country = $snapshot['target_country'] ?? $snapshot['preferred_country'] ?? 'abroad';
-        $roleLabel = $this->lead->client_type->value === 'STUDENT' ? 'Student' : 'Worker';
+        $roleLabel = $this->lead->client_type->shortLabel();
 
         return [
             'lead_id' => $this->lead->lead_id,

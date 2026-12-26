@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,6 +25,7 @@ class User extends Authenticatable
         'email',
         'password_hash',
         'phone',
+        'avatar_path',
         'role',
     ];
 
@@ -51,6 +53,13 @@ class User extends Authenticatable
         return (string) $this->password_hash;
     }
 
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            return $this->avatar_path ? asset('storage/' . ltrim($this->avatar_path, '/')) : null;
+        });
+    }
+
     public function studentProfile(): HasOne
     {
         return $this->hasOne(StudentProfile::class, 'user_id', 'user_id');
@@ -59,6 +68,11 @@ class User extends Authenticatable
     public function workerProfile(): HasOne
     {
         return $this->hasOne(WorkerProfile::class, 'user_id', 'user_id');
+    }
+
+    public function touristProfile(): HasOne
+    {
+        return $this->hasOne(TouristProfile::class, 'user_id', 'user_id');
     }
 
     public function agency(): HasOne
@@ -120,6 +134,11 @@ class User extends Authenticatable
         return $this->role === UserRole::WORKER;
     }
 
+    public function isTourist(): bool
+    {
+        return $this->role === UserRole::TOURIST;
+    }
+
     public function isClient(): bool
     {
         return $this->role?->isClient() ?? false;
@@ -143,6 +162,10 @@ class User extends Authenticatable
 
         if ($this->isWorker()) {
             return $this->workerProfile?->completion_percentage ?? 0;
+        }
+
+        if ($this->isTourist()) {
+            return $this->touristProfile?->completion_percentage ?? 0;
         }
 
         return 0;

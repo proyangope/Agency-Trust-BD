@@ -143,21 +143,27 @@
                             @foreach($reviews as $review)
                                 <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
                                     <div class="flex items-start justify-between gap-3">
-                                        <div>
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                <p class="font-bold text-sm text-slate-900 dark:text-slate-100">{{ $review->client?->full_name ?? 'Verified Seeker' }}</p>
-                                                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold">
-                                                    {{ $review->client?->role?->shortLabel() ?? 'Student' }}
-                                                </span>
+                                        <div class="flex items-center gap-3">
+                                            <x-avatar :src="$review->client?->avatar_url" :name="$review->client?->full_name ?? 'Verified Seeker'" size="sm" :tone="$review->client?->isWorker() ? 'sky' : 'emerald'" />
+                                            <div>
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <p class="font-bold text-sm text-slate-900 dark:text-slate-100">{{ $review->client?->full_name ?? 'Verified Seeker' }}</p>
+                                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold">
+                                                        {{ $review->client?->role?->shortLabel() ?? 'Student' }}
+                                                    </span>
+                                                </div>
+                                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                                    {{ $review->moderated_at?->format('d M Y') ?? $review->created_at->format('d M Y') }}
+                                                </p>
                                             </div>
-                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                                {{ $review->moderated_at?->format('d M Y') ?? $review->created_at->format('d M Y') }}
-                                            </p>
                                         </div>
                                         <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                                            @if($review->country)
+                                            @php
+                                                $displayCountry = $review->country ?: ($selectedReviewCountry !== '' ? $selectedReviewCountry : collect($agency->target_countries ?? [])->first());
+                                            @endphp
+                                            @if($displayCountry)
                                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                                                    {{ $review->country }}
+                                                    {{ $displayCountry }}
                                                 </span>
                                             @endif
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
@@ -215,7 +221,7 @@
                                 Sign In to Request Free Consultation
                             </a>
                             <p class="text-xs text-slate-500 text-center">
-                                New here? <a href="{{ route('register') }}" class="text-emerald-700 font-semibold hover:underline">Create a free Student/Worker account</a>.
+                                New here? <a href="{{ route('register') }}" class="text-emerald-700 font-semibold hover:underline">Create a free Student, Worker, or Tourist account</a>.
                             </p>
                         @endauth
                     @endif
@@ -314,7 +320,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Proof of Service (PDF/JPG/PNG, max 5MB) *</label>
-                            <input type="file" name="proof_doc" required accept=".pdf,.jpg,.jpeg,.png"
+                            <input type="file" name="proof_doc" required accept=".pdf,.jpg,.jpeg,.png" data-file-preview
                                 class="w-full text-sm text-slate-600 dark:text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-50 dark:file:bg-emerald-950/60 file:text-emerald-700 dark:file:text-emerald-300 file:font-semibold">
                         </div>
                         <div class="flex justify-end gap-2 pt-2">
@@ -344,7 +350,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Supporting Evidence (Optional PDF/JPG/PNG, max 5MB)</label>
-                            <input type="file" name="evidence_doc" accept=".pdf,.jpg,.jpeg,.png"
+                            <input type="file" name="evidence_doc" accept=".pdf,.jpg,.jpeg,.png" data-file-preview
                                 class="w-full text-sm text-slate-600 dark:text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-rose-50 dark:file:bg-rose-950/60 file:text-rose-700 dark:file:text-rose-300 file:font-semibold">
                         </div>
                         <div class="flex justify-end gap-2 pt-2">

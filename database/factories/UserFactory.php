@@ -40,6 +40,11 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role' => UserRole::WORKER]);
     }
 
+    public function tourist(): static
+    {
+        return $this->state(fn () => ['role' => UserRole::TOURIST]);
+    }
+
     public function agency(): static
     {
         return $this->state(fn () => ['role' => UserRole::AGENCY]);

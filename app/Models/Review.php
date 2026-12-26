@@ -87,6 +87,20 @@ class Review extends Model
         return $query->where('status', ReviewStatus::PENDING);
     }
 
+    public function scopeForCountry(Builder $query, string $country): Builder
+    {
+        return $query->where(function (Builder $sub) use ($country): void {
+            $sub->where('country', $country)
+                ->orWhere(function (Builder $fallback) use ($country): void {
+                    $fallback->where(function (Builder $missing): void {
+                        $missing->whereNull('country')->orWhere('country', '');
+                    })->whereHas('agency', function (Builder $agencyQuery) use ($country): void {
+                        $agencyQuery->whereJsonContains('target_countries', $country);
+                    });
+                });
+        });
+    }
+
     public function canReceiveAgencyReply(): bool
     {
         return $this->status === ReviewStatus::APPROVED && $this->agency_reply === null;

@@ -27,7 +27,7 @@ class PublicController extends Controller
 
         $recentReviews = Review::query()
             ->approved()
-            ->with(['client:user_id,full_name', 'agency:agency_id,agency_name,city'])
+            ->with(['client:user_id,full_name,role,avatar_path', 'agency:agency_id,agency_name,city,logo_path'])
             ->whereHas('agency', fn ($q) => $q->where('status', AgencyStatus::APPROVED))
             ->latest('moderated_at')
             ->limit(4)
@@ -36,7 +36,7 @@ class PublicController extends Controller
         $stats = [
             'verified_agencies' => Agency::query()->approved()->count(),
             'verified_reviews' => Review::query()->approved()->count(),
-            'registered_seekers' => User::query()->whereIn('role', ['STUDENT', 'WORKER'])->count(),
+            'registered_seekers' => User::query()->whereIn('role', ['STUDENT', 'WORKER', 'TOURIST'])->count(),
         ];
 
         return view('public.home', [
@@ -101,13 +101,13 @@ class PublicController extends Controller
         $allowedCountries = Review::COUNTRIES;
 
         $reviewsQuery = $agency->approvedReviews()
-            ->with('client:user_id,full_name,role')
+            ->with('client:user_id,full_name,role,avatar_path')
             ->latest('moderated_at')
             ->latest('review_id');
 
         if ($selectedCountry !== '') {
             if (in_array($selectedCountry, $allowedCountries, true)) {
-                $reviewsQuery->where('country', $selectedCountry);
+                $reviewsQuery->forCountry($selectedCountry);
             } else {
                 $reviewsQuery->whereRaw('1 = 0');
             }
@@ -151,15 +151,15 @@ class PublicController extends Controller
             ->approved()
             ->whereHas('agency', fn ($q) => $q->approved())
             ->with([
-                'client:user_id,full_name,role',
-                'agency:agency_id,agency_name,city,status',
+                'client:user_id,full_name,role,avatar_path',
+                'agency:agency_id,agency_name,city,status,logo_path,target_countries',
             ])
             ->latest('moderated_at')
             ->latest('review_id');
 
         if ($selectedCountry !== '') {
             if (in_array($selectedCountry, $allowedCountries, true)) {
-                $query->where('country', $selectedCountry);
+                $query->forCountry($selectedCountry);
             } else {
                 $query->whereRaw('1 = 0');
             }
