@@ -6,8 +6,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Review &amp; Evidence Moderation Queue</h1>
-                <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Inspect private Proof of Service files before granting the Evidence Verified badge.</p>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Manage Reviews &amp; Proof Verification</h1>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Unverified reviews are live publicly without affecting Trust Score. Inspect Proof of Service to grant the Evidence Verified badge, or reject to hide spam/fake reviews.</p>
             </div>
 
             <div class="flex flex-wrap gap-1.5">
@@ -44,9 +44,10 @@
                             </div>
 
                             <a href="{{ route('admin.documents.show', ['type' => 'review', 'id' => $review->review_id, 'field' => 'proof_doc']) }}"
-                                target="_blank" rel="noopener noreferrer"
+                                data-admin-doc-preview
+                                data-doc-title="Proof of Service — {{ $review->agency?->agency_name }}"
                                 class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold hover:bg-emerald-700 shrink-0">
-                                Inspect Proof of Service &nearr;
+                                Inspect Proof of Service
                             </a>
                         </div>
 
@@ -65,7 +66,7 @@
                                 <input type="text" name="admin_note" placeholder="Verification note (optional)..."
                                     class="flex-1 rounded-xl border-slate-300 text-xs">
                                 <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-                                    Approve
+                                    Verify &amp; Approve
                                 </button>
                             </form>
 
@@ -74,7 +75,7 @@
                                 <input type="text" name="admin_note" placeholder="Rejection reason..."
                                     class="flex-1 rounded-xl border-slate-300 text-xs">
                                 <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
-                                    Reject
+                                    Reject &amp; Hide
                                 </button>
                             </form>
                         </div>
@@ -85,4 +86,6 @@
             <div>{{ $reviews->links() }}</div>
         @endif
     </div>
+
+    <x-admin-doc-viewer />
 @endsection

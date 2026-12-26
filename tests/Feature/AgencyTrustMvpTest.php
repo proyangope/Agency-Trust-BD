@@ -245,15 +245,24 @@ class AgencyTrustMvpTest extends TestCase
         $this->assertSame(ReviewStatus::PENDING, $review->status);
         Storage::disk('local')->assertExists($review->proof_doc);
 
-        // Non-admin cannot inspect private proof document
+        // Non-admin cannot inspect private proof document (raw or JSON preview)
         $this->actingAs($student)
             ->get(route('admin.documents.show', ['type' => 'review', 'id' => $review->review_id, 'field' => 'proof_doc']))
             ->assertForbidden();
 
-        // Admin can inspect private proof and approve review
+        $this->actingAs($student)
+            ->get(route('admin.documents.show', ['type' => 'review', 'id' => $review->review_id, 'field' => 'proof_doc', 'preview' => 'json']))
+            ->assertForbidden();
+
+        // Admin can inspect private proof (raw and JSON preview payload) and approve review
         $this->actingAs($admin)
             ->get(route('admin.documents.show', ['type' => 'review', 'id' => $review->review_id, 'field' => 'proof_doc']))
             ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('admin.documents.show', ['type' => 'review', 'id' => $review->review_id, 'field' => 'proof_doc', 'preview' => 'json']))
+            ->assertOk()
+            ->assertJsonStructure(['filename', 'mime_type', 'data_base64']);
 
         $this->actingAs($admin)
             ->post(route('admin.reviews.approve', $review), ['admin_note' => 'Receipt verified.'])
@@ -302,8 +311,15 @@ class AgencyTrustMvpTest extends TestCase
         $this->assertSame(50, $pendingAgency->fresh()->trust_score);
         $this->assertSame(ScamReportStatus::ACTION_TAKEN, $report->fresh()->status);
 
+        $repeatReport = ScamReport::create([
+            'reporter_user_id' => $student->user_id,
+            'agency_id' => $pendingAgency->agency_id,
+            'reason' => 'Repeated fraud complaint confirmed after initial penalty.',
+            'status' => ScamReportStatus::PENDING,
+        ]);
+
         $this->actingAs($admin)
-            ->post(route('admin.reports.action', $report), [
+            ->post(route('admin.reports.action', $repeatReport), [
                 'action' => 'BLACKLIST',
                 'admin_note' => 'Repeated fraud complaint confirmed.',
             ])
@@ -364,7 +380,9 @@ class AgencyTrustMvpTest extends TestCase
         $agencyOwner = User::where('email', 'horizon@agencytrust.bd')->firstOrFail();
         $horizon = Agency::where('agency_name', 'Horizon Global Education BD')->firstOrFail();
 
-        // Create UK approved review (with HTML characters to verify escaping) and an Australia pending review
+        // Create UK approved review (with HTML characters to verify escaping), an Australia unverified (PENDING) review, and a REJECTED review
+        $scoreBeforePending = $horizon->fresh()->trust_score;
+
         $ukApproved = Review::factory()->approved()->create([
             'client_user_id' => $student->user_id,
             'agency_id' => $horizon->agency_id,
@@ -373,13 +391,25 @@ class AgencyTrustMvpTest extends TestCase
             'proof_doc' => 'private/review-proofs/secret-uk-proof.pdf',
         ]);
 
-        Review::factory()->create([
+        $pendingUnverified = Review::factory()->create([
             'client_user_id' => $student->user_id,
             'agency_id' => $horizon->agency_id,
             'country' => 'Australia',
-            'review_text' => 'Pending review must remain hidden publicly.',
+            'rating' => 5,
+            'review_text' => 'Instant published review shown publicly as unverified.',
             'status' => ReviewStatus::PENDING,
         ]);
+
+        Review::factory()->create([
+            'client_user_id' => $student->user_id,
+            'agency_id' => $horizon->agency_id,
+            'country' => 'UK',
+            'review_text' => 'Rejected spam review must remain hidden publicly.',
+            'status' => ReviewStatus::REJECTED,
+        ]);
+
+        // Unverified (PENDING) review must NOT affect agency Trust Score
+        $this->assertSame($scoreBeforePending, $horizon->fresh()->trust_score);
 
         // Role-aware navbar link visibility & Write a Review button
         $this->get(route('reviews.index'))
@@ -387,11 +417,53 @@ class AgencyTrustMvpTest extends TestCase
             ->assertSee(route('reviews.index'))
             ->assertSee('Write a Review')
             ->assertSee($ukApproved->country)
+            ->assertSee('Evidence Verified')
+            ->assertSee('Unverified')
+            ->assertSee('Instant published review shown publicly as unverified.')
             ->assertSee('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', false)
-            ->assertDontSee('Pending review must remain hidden publicly.')
+            ->assertDontSee('Rejected spam review must remain hidden publicly.')
             ->assertDontSee('student@agencytrust.bd')
             ->assertDontSee('+8801711223344')
             ->assertDontSee('secret-uk-proof.pdf');
+
+        // Verify unverified review appears on Agency profile and Home, while REJECTED stays hidden
+        $this->get(route('agencies.show', $horizon))
+            ->assertOk()
+            ->assertSee('Instant published review shown publicly as unverified.')
+            ->assertSee('Unverified')
+            ->assertDontSee('Rejected spam review must remain hidden publicly.');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Instant published review shown publicly as unverified.')
+            ->assertDontSee('Rejected spam review must remain hidden publicly.');
+
+        // Admin rejecting hides the review immediately
+        $this->actingAs($admin)
+            ->post(route('admin.reviews.reject', $pendingUnverified), ['admin_note' => 'Insufficient proof'])
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('reviews.index'))
+            ->assertOk()
+            ->assertDontSee('Instant published review shown publicly as unverified.');
+
+        // Admin approving upgrades an Unverified review to Evidence Verified and recalculates Trust Score
+        $scoreBeforeApprove = $horizon->fresh()->trust_score;
+        $toVerify = Review::factory()->create([
+            'client_user_id' => $student->user_id,
+            'agency_id' => $horizon->agency_id,
+            'country' => 'Germany',
+            'rating' => 5,
+            'review_text' => 'Review pending upgrade to evidence verified status.',
+            'status' => ReviewStatus::PENDING,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.reviews.approve', $toVerify), ['admin_note' => 'Proof verified'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue($toVerify->fresh()->isEvidenceVerified());
+        $this->assertGreaterThanOrEqual($scoreBeforeApprove, $horizon->fresh()->trust_score);
 
         $this->actingAs($student)
             ->get(route('reviews.index', ['country' => 'UK']))
@@ -832,5 +904,102 @@ class AgencyTrustMvpTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Students, Workers &amp; Tourists', false);
+    }
+
+    public function test_admin_scam_report_reviewed_status_duplicate_lock_and_validation(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $admin = User::where('role', UserRole::ADMIN)->firstOrFail();
+        $student = User::where('email', 'student@agencytrust.bd')->firstOrFail();
+        $agency = Agency::where('agency_name', 'Sylhet Global Pathways')->firstOrFail();
+        $initialScore = $agency->trust_score;
+        $initialPenalty = $agency->penalty_deduction;
+
+        $report = ScamReport::create([
+            'reporter_user_id' => $student->user_id,
+            'agency_id' => $agency->agency_id,
+            'reason' => 'Investigation test complaint requiring review before enforcement.',
+            'status' => ScamReportStatus::PENDING,
+        ]);
+
+        // 1. MARK_REVIEWED moves PENDING -> REVIEWED without altering agency trust score or status
+        $this->actingAs($admin)
+            ->post(route('admin.reports.action', $report), [
+                'action' => 'MARK_REVIEWED',
+                'admin_note' => 'Contacting complainant for supporting bank receipt.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $report->refresh();
+        $agency->refresh();
+        $this->assertSame(ScamReportStatus::REVIEWED, $report->status);
+        $this->assertSame('MARK_REVIEWED', $report->admin_action);
+        $this->assertNull($report->resolved_at);
+        $this->assertSame($initialScore, $agency->trust_score);
+        $this->assertSame($initialPenalty, $agency->penalty_deduction);
+
+        $this->actingAs($admin)
+            ->get(route('admin.reports.index', ['status' => 'REVIEWED']))
+            ->assertOk()
+            ->assertSee('Investigation test complaint requiring review before enforcement.');
+
+        // 2. DEDUCT_SCORE resolves REVIEWED -> ACTION_TAKEN and deducts penalty once
+        $this->actingAs($admin)
+            ->post(route('admin.reports.action', $report), [
+                'action' => 'DEDUCT_SCORE',
+                'deduction_amount' => 15,
+                'admin_note' => 'Confirmed delay in refund communication.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $report->refresh();
+        $agency->refresh();
+        $this->assertSame(ScamReportStatus::ACTION_TAKEN, $report->status);
+        $this->assertNotNull($report->resolved_at);
+        $this->assertSame($initialPenalty + 15, $agency->penalty_deduction);
+        $scoreAfterFirstPenalty = $agency->trust_score;
+
+        // Resolved report view shows locked message instead of action form
+        $this->actingAs($admin)
+            ->get(route('admin.reports.index', ['status' => 'ACTION_TAKEN']))
+            ->assertOk()
+            ->assertSee('locked against duplicate actions.');
+
+        // 3. Duplicate action attempt on already-resolved report is blocked with warning
+        $this->actingAs($admin)
+            ->post(route('admin.reports.action', $report), [
+                'action' => 'DEDUCT_SCORE',
+                'deduction_amount' => 25,
+                'admin_note' => 'Duplicate submission should be blocked.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('warning');
+
+        $agency->refresh();
+        $this->assertSame($initialPenalty + 15, $agency->penalty_deduction);
+        $this->assertSame($scoreAfterFirstPenalty, $agency->trust_score);
+
+        // 4. DISMISS with out-of-range hidden deduction_amount (0) succeeds cleanly
+        $dismissReport = ScamReport::create([
+            'reporter_user_id' => $student->user_id,
+            'agency_id' => $agency->agency_id,
+            'reason' => 'Minor inquiry complaint to verify dismiss validation.',
+            'status' => ScamReportStatus::PENDING,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.reports.action', $dismissReport), [
+                'action' => 'DISMISS',
+                'deduction_amount' => 0,
+                'admin_note' => 'No policy breach found after reviewing facts.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success')
+            ->assertSessionDoesntHaveErrors();
+
+        $this->assertSame(ScamReportStatus::DISMISSED, $dismissReport->fresh()->status);
     }
 }

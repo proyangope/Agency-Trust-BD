@@ -89,6 +89,12 @@ class Agency extends Model
             ->where('status', ReviewStatus::APPROVED);
     }
 
+    public function publicReviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'agency_id', 'agency_id')
+            ->whereIn('status', [ReviewStatus::APPROVED, ReviewStatus::PENDING]);
+    }
+
     public function scamReports(): HasMany
     {
         return $this->hasMany(ScamReport::class, 'agency_id', 'agency_id');

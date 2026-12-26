@@ -33,6 +33,6 @@ class ReviewController extends Controller
         ]);
 
         return redirect()->route('agencies.show', $agency)
-            ->with('success', 'Review submitted with private Proof of Service! It will be published once an Admin verifies your proof.');
+            ->with('success', 'Your review is now published publicly as Unverified! Once an Admin verifies your Proof of Service, it will receive the Evidence Verified badge.');
     }
 }

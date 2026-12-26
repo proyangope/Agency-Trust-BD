@@ -54,7 +54,7 @@ class ReviewModerationController extends Controller
             $trustScoreService->recalculate($review->agency);
         });
 
-        return back()->with('success', 'Review approved with Evidence Verified badge and Trust Score recalculated.');
+        return back()->with('success', 'Review verified! Upgraded to Evidence Verified badge and agency Trust Score recalculated.');
     }
 
     public function reject(
@@ -74,6 +74,6 @@ class ReviewModerationController extends Controller
             $trustScoreService->recalculate($review->agency);
         });
 
-        return back()->with('success', 'Review rejected due to insufficient or invalid Proof of Service.');
+        return back()->with('success', 'Review rejected and hidden from public pages. Agency Trust Score recalculated.');
     }
 }

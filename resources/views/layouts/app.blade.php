@@ -75,6 +75,7 @@
                                 <a href="{{ route('admin.verifications.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.verifications.*') ? 'bg-slate-900 dark:bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">Verifications</a>
                                 <a href="{{ route('admin.reviews.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.reviews.*') ? 'bg-slate-900 dark:bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">Reviews Queue</a>
                                 <a href="{{ route('admin.reports.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.reports.*') ? 'bg-slate-900 dark:bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">Scam Reports</a>
+                                <a href="{{ route('admin.audit-log.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.audit-log.*') ? 'bg-slate-900 dark:bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">Audit Log</a>
                             @endif
                         @endguest
                     </nav>
@@ -193,6 +194,7 @@
                     <a href="{{ route('admin.verifications.index') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Agency Verifications</a>
                     <a href="{{ route('admin.reviews.index') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Review Moderation</a>
                     <a href="{{ route('admin.reports.index') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Scam Reports</a>
+                    <a href="{{ route('admin.audit-log.index') }}" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Audit Log</a>
                 @endif
                 <form method="POST" action="{{ route('logout') }}" class="pt-2 border-t border-slate-100 dark:border-slate-800">
                     @csrf

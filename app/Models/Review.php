@@ -87,6 +87,16 @@ class Review extends Model
         return $query->where('status', ReviewStatus::PENDING);
     }
 
+    public function scopeVisiblePublicly(Builder $query): Builder
+    {
+        return $query->whereIn('status', [ReviewStatus::APPROVED, ReviewStatus::PENDING]);
+    }
+
+    public function isEvidenceVerified(): bool
+    {
+        return $this->status === ReviewStatus::APPROVED;
+    }
+
     public function scopeForCountry(Builder $query, string $country): Builder
     {
         return $query->where(function (Builder $sub) use ($country): void {

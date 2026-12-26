@@ -26,10 +26,11 @@ class PublicController extends Controller
             ->get();
 
         $recentReviews = Review::query()
-            ->approved()
+            ->visiblePublicly()
             ->with(['client:user_id,full_name,role,avatar_path', 'agency:agency_id,agency_name,city,logo_path'])
             ->whereHas('agency', fn ($q) => $q->where('status', AgencyStatus::APPROVED))
-            ->latest('moderated_at')
+            ->latest('created_at')
+            ->latest('review_id')
             ->limit(4)
             ->get();
 
@@ -100,9 +101,9 @@ class PublicController extends Controller
         $selectedCountry = trim((string) $request->query('country', ''));
         $allowedCountries = Review::COUNTRIES;
 
-        $reviewsQuery = $agency->approvedReviews()
+        $reviewsQuery = $agency->publicReviews()
             ->with('client:user_id,full_name,role,avatar_path')
-            ->latest('moderated_at')
+            ->latest('created_at')
             ->latest('review_id');
 
         if ($selectedCountry !== '') {
@@ -148,13 +149,13 @@ class PublicController extends Controller
         $allowedCountries = Review::COUNTRIES;
 
         $query = Review::query()
-            ->approved()
+            ->visiblePublicly()
             ->whereHas('agency', fn ($q) => $q->approved())
             ->with([
                 'client:user_id,full_name,role,avatar_path',
                 'agency:agency_id,agency_name,city,status,logo_path,target_countries',
             ])
-            ->latest('moderated_at')
+            ->latest('created_at')
             ->latest('review_id');
 
         if ($selectedCountry !== '') {

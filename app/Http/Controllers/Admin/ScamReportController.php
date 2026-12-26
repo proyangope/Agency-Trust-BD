@@ -46,12 +46,28 @@ class ScamReportController extends Controller
         ScamReport $scamReport,
         TrustScoreService $trustScoreService
     ): RedirectResponse {
+        if (in_array($scamReport->status, [ScamReportStatus::ACTION_TAKEN, ScamReportStatus::DISMISSED], true)) {
+            return back()->with('warning', 'This scam report has already been resolved and is locked against duplicate actions.');
+        }
+
         $validated = $request->validated();
         $action = $validated['action'];
 
         DB::transaction(function () use ($request, $scamReport, $validated, $action, $trustScoreService): void {
             $scamReport->loadMissing('agency');
             $agency = $scamReport->agency;
+
+            if ($action === 'MARK_REVIEWED') {
+                $scamReport->update([
+                    'status' => ScamReportStatus::REVIEWED,
+                    'admin_action' => 'MARK_REVIEWED',
+                    'admin_note' => $validated['admin_note'],
+                    'resolved_at' => null,
+                    'resolved_by' => $request->user()->user_id,
+                ]);
+
+                return;
+            }
 
             if ($action === 'DEDUCT_SCORE') {
                 $deduction = (int) ($validated['deduction_amount'] ?? 20);
@@ -85,8 +101,14 @@ class ScamReportController extends Controller
                 'resolved_by' => $request->user()->user_id,
             ]);
 
-            $trustScoreService->recalculate($agency);
+            if ($agency) {
+                $trustScoreService->recalculate($agency);
+            }
         });
+
+        if ($action === 'MARK_REVIEWED') {
+            return back()->with('success', 'Scam report marked as Under Investigation (REVIEWED).');
+        }
 
         return back()->with('success', "Scam report action ({$action}) applied and agency Trust Score updated.");
     }

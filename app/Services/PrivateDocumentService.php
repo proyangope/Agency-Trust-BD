@@ -4,7 +4,7 @@ namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class PrivateDocumentService
 {
@@ -41,7 +41,7 @@ class PrivateDocumentService
         return $path;
     }
 
-    public function streamPrivateDocument(string $relativePath, string $downloadName = 'document'): StreamedResponse
+    public function streamPrivateDocument(string $relativePath, string $downloadName = 'document'): Response
     {
         abort_unless(str_starts_with($relativePath, 'private/'), 403, 'Invalid private document path.');
 
@@ -51,10 +51,47 @@ class PrivateDocumentService
         $mimeType = $disk->mimeType($relativePath) ?: 'application/octet-stream';
         $extension = pathinfo($relativePath, PATHINFO_EXTENSION);
         $filename = $extension ? "{$downloadName}.{$extension}" : $downloadName;
+        $safeFilename = str_replace(['"', '\\'], '', $filename);
 
-        return $disk->response($relativePath, $filename, [
+        $headers = [
             'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ];
+
+        if (method_exists($disk, 'path') && is_file($disk->path($relativePath))) {
+            return response()->file($disk->path($relativePath), $headers);
+        }
+
+        return $disk->response($relativePath, $safeFilename, $headers);
+    }
+
+    /**
+     * Return a base64-encoded JSON payload for in-page modal preview so browsers
+     * or extensions cannot intercept/abort inline PDF HTTP responses.
+     *
+     * @return array{filename: string, mime_type: string, data_base64: string}
+     */
+    public function previewPayload(string $relativePath, string $downloadName = 'document'): array
+    {
+        abort_unless(str_starts_with($relativePath, 'private/'), 403, 'Invalid private document path.');
+
+        $disk = Storage::disk(self::PRIVATE_DISK);
+        abort_unless($disk->exists($relativePath), 404, 'Document file not found in private storage.');
+
+        $contents = $disk->get($relativePath);
+        abort_if($contents === null, 404, 'Document file not found in private storage.');
+
+        $mimeType = $disk->mimeType($relativePath) ?: 'application/octet-stream';
+        $extension = pathinfo($relativePath, PATHINFO_EXTENSION);
+        $filename = $extension ? "{$downloadName}.{$extension}" : $downloadName;
+        $safeFilename = str_replace(['"', '\\'], '', $filename);
+
+        return [
+            'filename' => $safeFilename,
+            'mime_type' => $mimeType,
+            'data_base64' => base64_encode($contents),
+        ];
     }
 }

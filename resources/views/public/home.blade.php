@@ -145,9 +145,15 @@
                                     </p>
                                 </div>
                             </div>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                ✓ Evidence Verified
-                            </span>
+                            @if($review->isEvidenceVerified())
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                    ✓ Evidence Verified
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                    Unverified
+                                </span>
+                            @endif
                         </div>
                         <x-star-rating :rating="$review->rating" />
                         <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">"{{ $review->review_text }}"</p>

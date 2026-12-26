@@ -146,6 +146,8 @@ Route::middleware(['auth', 'ensure.email.verified', 'role:ADMIN'])
         Route::get('/reports', [AdminScamReportController::class, 'index'])->name('reports.index');
         Route::post('/reports/{scamReport}/action', [AdminScamReportController::class, 'takeAction'])->whereNumber('scamReport')->name('reports.action');
 
+        Route::get('/audit-log', [AdminDashboardController::class, 'auditLog'])->name('audit-log.index');
+
         // Private Admin-Only Document & Evidence Viewer
         Route::get('/documents/{type}/{id}/{field}', [AdminDocumentController::class, 'show'])
             ->whereIn('type', ['agency', 'review', 'report'])

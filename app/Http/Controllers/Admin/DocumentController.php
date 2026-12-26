@@ -7,18 +7,35 @@ use App\Models\Agency;
 use App\Models\Review;
 use App\Models\ScamReport;
 use App\Services\PrivateDocumentService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class DocumentController extends Controller
 {
     public function show(
+        Request $request,
         string $type,
         int $id,
         string $field,
         PrivateDocumentService $documentService
-    ): StreamedResponse {
+    ): Response {
         Gate::authorize('access-admin-portal');
+
+        $respond = static function (string $path, string $downloadName) use ($request, $documentService): Response {
+            if ($request->query('preview') === 'json') {
+                return response()->json(
+                    $documentService->previewPayload($path, $downloadName),
+                    200,
+                    [
+                        'Cache-Control' => 'private, no-store, max-age=0',
+                        'X-Content-Type-Options' => 'nosniff',
+                    ]
+                );
+            }
+
+            return $documentService->streamPrivateDocument($path, $downloadName);
+        };
 
         if ($type === 'agency') {
             $allowedFields = [
@@ -34,7 +51,7 @@ class DocumentController extends Controller
             $path = $agency->{$field};
             abort_unless(filled($path), 404);
 
-            return $documentService->streamPrivateDocument($path, "agency-{$id}-{$field}");
+            return $respond($path, "agency-{$id}-{$field}");
         }
 
         if ($type === 'review') {
@@ -43,7 +60,7 @@ class DocumentController extends Controller
             $review = Review::query()->findOrFail($id);
             abort_unless(filled($review->proof_doc), 404);
 
-            return $documentService->streamPrivateDocument($review->proof_doc, "review-{$id}-proof");
+            return $respond($review->proof_doc, "review-{$id}-proof");
         }
 
         if ($type === 'report') {
@@ -52,7 +69,7 @@ class DocumentController extends Controller
             $report = ScamReport::query()->findOrFail($id);
             abort_unless(filled($report->evidence_doc), 404);
 
-            return $documentService->streamPrivateDocument($report->evidence_doc, "scam-report-{$id}-evidence");
+            return $respond($report->evidence_doc, "scam-report-{$id}-evidence");
         }
 
         abort(404);

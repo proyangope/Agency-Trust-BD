@@ -65,9 +65,10 @@
                                 ] as $field => $label)
                                     @if(filled($agency->{$field}))
                                         <a href="{{ route('admin.documents.show', ['type' => 'agency', 'id' => $agency->agency_id, 'field' => $field]) }}"
-                                            target="_blank" rel="noopener noreferrer"
+                                            data-admin-doc-preview
+                                            data-doc-title="{{ $label }} — {{ $agency->agency_name }}"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400">
-                                            View {{ $label }} &nearr;
+                                            View {{ $label }}
                                         </a>
                                     @else
                                         <span class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs">
@@ -125,4 +126,6 @@
             <div>{{ $agencies->links() }}</div>
         @endif
     </div>
+
+    <x-admin-doc-viewer />
 @endsection

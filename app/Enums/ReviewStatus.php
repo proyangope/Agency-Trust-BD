@@ -11,9 +11,9 @@ enum ReviewStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::PENDING => 'Pending Admin Verification',
+            self::PENDING => 'Unverified',
             self::APPROVED => 'Evidence Verified',
-            self::REJECTED => 'Rejected',
+            self::REJECTED => 'Rejected / Hidden',
         };
     }
 

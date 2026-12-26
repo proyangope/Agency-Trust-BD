@@ -14,7 +14,7 @@
             <div>
                 <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">Verified Client Reviews by Country</h1>
                 <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                    Every published review is backed by Proof of Service verified privately by our Admin Gatekeeper team.
+                    Transparent client reviews — reviews backed by Admin-verified Proof of Service earn the Evidence Verified badge.
                 </p>
             </div>
 
@@ -108,9 +108,15 @@
                                             {{ $displayCountry }}
                                         </span>
                                     @endif
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                        ✓ Verified
-                                    </span>
+                                    @if($review->isEvidenceVerified())
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                            ✓ Evidence Verified
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                            Unverified
+                                        </span>
+                                    @endif
                                 </div>
                             </div>
 
@@ -120,7 +126,7 @@
                                     <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ $review->rating }}/5</span>
                                 </div>
                                 <span class="text-xs text-slate-500 dark:text-slate-400">
-                                    {{ $review->moderated_at?->format('d M Y') ?? $review->created_at?->format('d M Y') }}
+                                    {{ $review->created_at?->format('d M Y') ?? $review->moderated_at?->format('d M Y') }}
                                 </span>
                             </div>
 

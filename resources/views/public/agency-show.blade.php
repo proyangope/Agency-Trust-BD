@@ -104,7 +104,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Evidence-Verified Client Reviews</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Reviews cannot be deleted or hidden by agencies. Only proof-backed reviews are published.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Reviews cannot be deleted or hidden by agencies. New reviews appear immediately as Unverified and earn the Evidence Verified badge once Admin verifies the Proof of Service.</p>
                         </div>
                         @if($user?->isClient() && $agency->isApproved())
                             <div class="flex gap-2">
@@ -166,9 +166,15 @@
                                                     {{ $displayCountry }}
                                                 </span>
                                             @endif
-                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                                ✓ Evidence Verified
-                                            </span>
+                                            @if($review->isEvidenceVerified())
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                    ✓ Evidence Verified
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                    Unverified
+                                                </span>
+                                            @endif
                                         </div>
                                     </div>
 
@@ -325,7 +331,7 @@
                         </div>
                         <div class="flex justify-end gap-2 pt-2">
                             <button @click="reviewModal = false" type="button" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium">Cancel</button>
-                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Submit for Admin Verification</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Publish Review</button>
                         </div>
                     </form>
                 </div>
