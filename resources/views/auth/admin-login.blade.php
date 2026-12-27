@@ -1,6 +1,9 @@
 @extends('layouts.guest')
 
 @section('title', 'Admin Gatekeeper Login — AgencyTrust BD')
+@push('meta')
+    <meta name="robots" content="noindex, nofollow">
+@endpush
 @section('body-class', 'bg-slate-900')
 @section('brand-text-class', 'text-white')
 @section('subtitle-class', 'text-slate-300')

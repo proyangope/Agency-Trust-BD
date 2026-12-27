@@ -1,5 +1,10 @@
 <?php
 
+@ini_set('expose_php', '0');
+if (function_exists('header_remove')) {
+    @header_remove('X-Powered-By');
+}
+
 $tmpStorage = '/tmp/storage';
 
 foreach ([

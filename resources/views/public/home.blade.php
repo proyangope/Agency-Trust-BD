@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'AgencyTrust BD — Verified Study Abroad & Work Permit Agencies in Bangladesh')
+@section('meta_description', 'Find document-verified study abroad, BMET work permit, and tourist visa agencies in Bangladesh. Compare Trust Scores, read country-wise reviews, and request free 1-click consultations.')
 
 @section('content')
     <!-- Hero Section -->

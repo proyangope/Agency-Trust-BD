@@ -4,7 +4,22 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'AgencyTrust BD — Verified Overseas Education & Migration Directory')</title>
+    @php
+        $pageTitle = trim($__env->yieldContent('title', 'AgencyTrust BD — Verified Overseas Education & Migration Directory'));
+        $pageDesc = trim($__env->yieldContent('meta_description', 'Find document-verified study abroad, BMET work permit, and tourist visa agencies in Bangladesh. Compare live Trust Scores, read reviews, and request free 1-click consultations.'));
+    @endphp
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDesc }}">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:site_name" content="AgencyTrust BD">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDesc }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ $pageTitle }}">
+    <meta name="twitter:description" content="{{ $pageDesc }}">
+    @stack('meta')
 
     <script>
         if (localStorage.getItem('theme') === 'dark') {
@@ -13,12 +28,7 @@
             document.documentElement.classList.remove('dark');
         }
     </script>
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-        };
-    </script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
         [x-cloak] { display: none !important; }
@@ -353,7 +363,6 @@
                         @guest
                             <div><a href="{{ route('register') }}" class="font-semibold text-emerald-400 hover:underline">Create Free Account &rarr;</a></div>
                             <div><a href="{{ route('login') }}" class="text-slate-400 hover:text-white transition-colors">Partner &amp; User Sign In</a></div>
-                            <div><a href="{{ route('admin.login') }}" class="text-slate-500 hover:text-slate-300 transition-colors">Admin Gatekeeper</a></div>
                         @else
                             <a href="{{ route('home') }}" class="inline-block text-slate-400 hover:text-emerald-400 transition-colors">
                                 View Public Homepage &rarr;
@@ -363,9 +372,15 @@
                 </div>
             </div>
 
-            <div class="mt-10 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="mt-10 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
                 <p>&copy; {{ date('Y') }} AgencyTrust BD. All rights reserved.</p>
-                <p>Confidential License Storage &bull; Immutable Review Policy &bull; Anti-Scam Gatekeeper</p>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-400">
+                    <a href="{{ route('pages.about') }}" class="hover:text-emerald-400 transition-colors">About Us</a>
+                    <a href="{{ route('pages.faq') }}" class="hover:text-emerald-400 transition-colors">FAQ</a>
+                    <a href="{{ route('pages.contact') }}" class="hover:text-emerald-400 transition-colors">Contact</a>
+                    <a href="{{ route('pages.privacy') }}" class="hover:text-emerald-400 transition-colors">Privacy Policy</a>
+                    <a href="{{ route('pages.terms') }}" class="hover:text-emerald-400 transition-colors">Terms of Service</a>
+                </div>
             </div>
         </div>
     </footer>

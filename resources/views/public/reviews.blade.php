@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Country-Wise Verified Client Reviews — AgencyTrust BD')
+@section('meta_description', 'Read transparent country-wise reviews from Bangladeshi students, workers, and tourists for approved study abroad and migration agencies.')
 
 @section('content')
     @php

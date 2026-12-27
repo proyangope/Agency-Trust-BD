@@ -10,6 +10,7 @@ use App\Services\TrustScoreService;
 use App\Support\AgencyOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class PublicController extends Controller
@@ -72,6 +73,10 @@ class PublicController extends Controller
             ->orderByDesc('approved_reviews_count')
             ->paginate(9)
             ->withQueryString();
+
+        if ($request->integer('page', 1) > 1 && $agencies->currentPage() > $agencies->lastPage()) {
+            abort(404);
+        }
 
         $savedAgencyIds = $request->user()?->isClient()
             ? $request->user()->savedAgencies()->pluck('agencies.agency_id')->all()
@@ -175,6 +180,10 @@ class PublicController extends Controller
 
         $reviews = $query->paginate(10)->withQueryString();
 
+        if ($request->integer('page', 1) > 1 && $reviews->currentPage() > $reviews->lastPage()) {
+            abort(404);
+        }
+
         return view('public.reviews', [
             'reviews' => $reviews,
             'countries' => $allowedCountries,
@@ -205,5 +214,79 @@ class PublicController extends Controller
         return redirect()
             ->route('agencies.index')
             ->with('info', 'Select the verified agency you worked with and click "Write a Review" on its profile page.');
+    }
+
+    public function about(): View
+    {
+        return view('public.pages.about');
+    }
+
+    public function contact(): View
+    {
+        return view('public.pages.contact');
+    }
+
+    public function privacy(): View
+    {
+        return view('public.pages.privacy');
+    }
+
+    public function terms(): View
+    {
+        return view('public.pages.terms');
+    }
+
+    public function faq(): View
+    {
+        return view('public.pages.faq');
+    }
+
+    public function sitemap(): Response
+    {
+        $staticUrls = [
+            ['loc' => route('home'), 'changefreq' => 'daily', 'priority' => '1.0'],
+            ['loc' => route('agencies.index'), 'changefreq' => 'daily', 'priority' => '0.9'],
+            ['loc' => route('reviews.index'), 'changefreq' => 'daily', 'priority' => '0.8'],
+            ['loc' => route('pages.about'), 'changefreq' => 'monthly', 'priority' => '0.6'],
+            ['loc' => route('pages.contact'), 'changefreq' => 'monthly', 'priority' => '0.6'],
+            ['loc' => route('pages.faq'), 'changefreq' => 'monthly', 'priority' => '0.6'],
+            ['loc' => route('pages.privacy'), 'changefreq' => 'yearly', 'priority' => '0.4'],
+            ['loc' => route('pages.terms'), 'changefreq' => 'yearly', 'priority' => '0.4'],
+        ];
+
+        $agencies = Agency::query()
+            ->approved()
+            ->select(['agency_id', 'updated_at'])
+            ->orderBy('agency_id')
+            ->get();
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+
+        foreach ($staticUrls as $entry) {
+            $loc = htmlspecialchars($entry['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            $xml .= "  <url>\n";
+            $xml .= "    <loc>{$loc}</loc>\n";
+            $xml .= "    <changefreq>{$entry['changefreq']}</changefreq>\n";
+            $xml .= "    <priority>{$entry['priority']}</priority>\n";
+            $xml .= "  </url>\n";
+        }
+
+        foreach ($agencies as $agency) {
+            $loc = htmlspecialchars(route('agencies.show', $agency), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            $lastmod = $agency->updated_at?->toAtomString();
+            $xml .= "  <url>\n";
+            $xml .= "    <loc>{$loc}</loc>\n";
+            if ($lastmod) {
+                $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+            }
+            $xml .= "    <changefreq>weekly</changefreq>\n";
+            $xml .= "    <priority>0.8</priority>\n";
+            $xml .= "  </url>\n";
+        }
+
+        $xml .= '</urlset>' . "\n";
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 }

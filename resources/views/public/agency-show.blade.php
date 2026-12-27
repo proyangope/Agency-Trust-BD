@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $agency->agency_name . ' — AgencyTrust BD')
+@section('meta_description', 'View Trust Score breakdown, services, target countries, direct contact, and client reviews for ' . $agency->agency_name . ' on AgencyTrust BD.')
 
 @section('content')
     @php

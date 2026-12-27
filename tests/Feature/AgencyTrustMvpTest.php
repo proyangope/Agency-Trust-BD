@@ -1002,4 +1002,64 @@ class AgencyTrustMvpTest extends TestCase
 
         $this->assertSame(ScamReportStatus::DISMISSED, $dismissReport->fresh()->status);
     }
+
+    public function test_production_seo_security_headers_legal_pages_sitemap_and_pagination_404(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $approved = Agency::where('status', AgencyStatus::APPROVED)->firstOrFail();
+
+        // 1. Home page: Vite CSS (no Tailwind CDN), SEO meta tags, security headers, no public Admin login link
+        $home = $this->get(route('home'));
+        $home->assertOk()
+            ->assertSee('<meta name="description"', false)
+            ->assertSee('property="og:title"', false)
+            ->assertDontSee('cdn.tailwindcss.com')
+            ->assertDontSee('Admin Gatekeeper')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        $this->assertNotEmpty($home->headers->get('Content-Security-Policy'));
+        $this->assertNull($home->headers->get('X-Powered-By'));
+
+        // Login page should not advertise the private admin login URL
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertDontSee('Private Admin Login')
+            ->assertDontSee(route('admin.login'));
+
+        // 2. Legal / info pages return 200 OK
+        foreach (['pages.about', 'pages.contact', 'pages.privacy', 'pages.terms', 'pages.faq'] as $routeName) {
+            $this->get(route($routeName))->assertOk();
+        }
+
+        // 3. Sitemap XML lists core pages and approved agency profile
+        $sitemap = $this->get(route('sitemap'));
+        $sitemap->assertOk()
+            ->assertSee(route('agencies.index'), false)
+            ->assertSee(route('agencies.show', $approved), false);
+        $this->assertStringContainsString('application/xml', (string) $sitemap->headers->get('Content-Type'));
+
+        // 4. Out-of-range pagination returns 404
+        $this->get(route('agencies.index', ['page' => 999]))->assertNotFound();
+        $this->get(route('reviews.index', ['page' => 999]))->assertNotFound();
+
+        // 5. Admin login is noindex and rate-limited against brute force
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertSee('noindex, nofollow', false);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post(route('admin.login.store'), [
+                'email' => 'admin@agencytrust.bd',
+                'password' => 'WrongPass123!',
+            ]);
+        }
+
+        $this->post(route('admin.login.store'), [
+            'email' => 'admin@agencytrust.bd',
+            'password' => 'WrongPass123!',
+        ])->assertStatus(429);
+    }
 }

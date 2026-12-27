@@ -32,8 +32,7 @@
         </button>
     </form>
 
-    <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-600 dark:text-slate-400 space-y-2">
+    <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-600 dark:text-slate-400">
         <p>Don't have an account? <a href="{{ route('register') }}" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">Register for free</a></p>
-        <p class="text-slate-400">Are you a platform gatekeeper? <a href="{{ route('admin.login') }}" class="text-slate-600 dark:text-slate-300 hover:underline">Private Admin Login</a></p>
     </div>
 @endsection

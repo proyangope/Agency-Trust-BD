@@ -34,6 +34,13 @@ Route::get('/agencies', [PublicController::class, 'directory'])->name('agencies.
 Route::get('/reviews', [PublicController::class, 'reviews'])->name('reviews.index');
 Route::get('/reviews/write', [PublicController::class, 'writeReviewPrompt'])->name('reviews.write');
 
+Route::get('/about', [PublicController::class, 'about'])->name('pages.about');
+Route::get('/contact', [PublicController::class, 'contact'])->name('pages.contact');
+Route::get('/privacy', [PublicController::class, 'privacy'])->name('pages.privacy');
+Route::get('/terms', [PublicController::class, 'terms'])->name('pages.terms');
+Route::get('/faq', [PublicController::class, 'faq'])->name('pages.faq');
+Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
+
 /*
 |--------------------------------------------------------------------------
 | Authentication Routes (Student, Worker, Agency) + Private Admin Login
@@ -41,7 +48,9 @@ Route::get('/reviews/write', [PublicController::class, 'writeReviewPrompt'])->na
 */
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:login')
+        ->name('login.store');
 
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store');
@@ -54,7 +63,9 @@ Route::middleware('guest')->group(function (): void {
 
     // Private Admin Login Route (No Public Admin Sign-Up)
     Route::get('/admin/login', [AdminSessionController::class, 'create'])->name('admin.login');
-    Route::post('/admin/login', [AdminSessionController::class, 'store'])->name('admin.login.store');
+    Route::post('/admin/login', [AdminSessionController::class, 'store'])
+        ->middleware('throttle:admin-login')
+        ->name('admin.login.store');
 });
 
 Route::get('/verify-email', [EmailVerificationController::class, 'show'])->name('verification.notice');

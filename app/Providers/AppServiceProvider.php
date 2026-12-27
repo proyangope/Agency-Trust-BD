@@ -35,6 +35,17 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-agency-portal', fn (User $user): bool => $user->isAgency());
         Gate::define('access-client-portal', fn (User $user): bool => $user->isClient());
 
+        RateLimiter::for('login', function (Request $request): Limit {
+            return Limit::perMinute(10)->by((string) $request->ip());
+        });
+
+        RateLimiter::for('admin-login', function (Request $request): array {
+            return [
+                Limit::perMinute(5)->by($request->ip() . '|' . strtolower((string) $request->input('email', ''))),
+                Limit::perMinute(10)->by((string) $request->ip()),
+            ];
+        });
+
         RateLimiter::for('otp-verify', function (Request $request): Limit {
             return Limit::perMinute(10)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
         });

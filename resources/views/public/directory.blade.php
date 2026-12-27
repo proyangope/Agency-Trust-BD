@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Verified Agency Directory — AgencyTrust BD')
+@section('meta_description', 'Browse Admin-approved study abroad, BMET work permit, and tourist visa agencies in Bangladesh. Filter by country, city, license, and live Trust Score.')
 
 @section('content')
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
