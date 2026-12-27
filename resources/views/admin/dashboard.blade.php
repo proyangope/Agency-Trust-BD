@@ -32,7 +32,7 @@
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Verified Agencies</p>
                 <p class="text-3xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{{ $stats['verified_agencies'] }}</p>
             </div>
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="col-span-2 lg:col-span-1 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Leads Matched</p>
                 <p class="text-3xl font-bold text-indigo-700 dark:text-indigo-400 mt-1">{{ $stats['total_leads'] }}</p>
             </div>
@@ -41,7 +41,7 @@
         <!-- Moderation Queues -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <a href="{{ route('admin.verifications.index') }}" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 transition-colors">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="font-bold text-slate-900 dark:text-slate-100">Agency Verification Queue</h2>
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">{{ $stats['pending_verifications'] }} Pending</span>
                 </div>
@@ -49,7 +49,7 @@
             </a>
 
             <a href="{{ route('admin.reviews.index') }}" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 transition-colors">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="font-bold text-slate-900 dark:text-slate-100">Review Moderation Queue</h2>
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">{{ $stats['pending_reviews'] }} Pending</span>
                 </div>
@@ -57,7 +57,7 @@
             </a>
 
             <a href="{{ route('admin.reports.index') }}" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm hover:border-rose-400 dark:hover:border-rose-600 transition-colors">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="font-bold text-slate-900 dark:text-slate-100">Scam Reports &amp; Trust Control</h2>
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300">{{ $stats['pending_reports'] }} Pending</span>
                 </div>

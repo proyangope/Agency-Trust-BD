@@ -20,7 +20,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
             <!-- Sidebar Filters -->
             <aside class="lg:col-span-1">
-                <form method="GET" action="{{ route('agencies.index') }}" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4 sticky top-20">
+                <form method="GET" action="{{ route('agencies.index') }}" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4 lg:sticky lg:top-20">
                     <input type="hidden" name="filter_submitted" value="1">
                     <h2 class="font-bold text-slate-900 dark:text-slate-100 text-base">Filter Agencies</h2>
 

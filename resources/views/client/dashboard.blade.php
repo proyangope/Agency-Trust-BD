@@ -87,7 +87,7 @@
                 @else
                     <div class="divide-y divide-slate-100 dark:divide-slate-800">
                         @foreach($recentRequests as $lead)
-                            <div class="py-3 flex items-center justify-between gap-3">
+                            <div class="py-3 flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
                                     <x-avatar :src="$lead->agency?->logo_url" :name="$lead->agency?->agency_name ?? 'Agency'" size="sm" shape="square" />
                                     <div>
@@ -128,7 +128,7 @@
                 @else
                     <div class="divide-y divide-slate-100 dark:divide-slate-800">
                         @foreach($savedAgencies as $agency)
-                            <div class="py-3 flex items-center justify-between gap-3">
+                            <div class="py-3 flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
                                     <x-avatar :src="$agency->logo_url" :name="$agency->agency_name" size="sm" shape="square" />
                                     <div>
@@ -160,7 +160,7 @@
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Submitted Reviews</h3>
                         <div class="space-y-2.5">
                             @forelse($myReviews as $review)
-                                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-2">
+                                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-start justify-between gap-2">
                                     <div class="flex items-start gap-2.5">
                                         <x-avatar :src="$review->agency?->logo_url" :name="$review->agency?->agency_name ?? 'Agency'" size="sm" shape="square" />
                                         <div>
@@ -181,7 +181,7 @@
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Scam Reports</h3>
                         <div class="space-y-2.5">
                             @forelse($myReports as $report)
-                                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-2">
+                                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                         <p class="font-semibold text-sm text-slate-900 dark:text-slate-100">{{ $report->agency?->agency_name }}</p>
                                         <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">{{ $report->reason }}</p>

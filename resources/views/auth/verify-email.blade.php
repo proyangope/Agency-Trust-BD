@@ -56,7 +56,7 @@
                     value="{{ old('otp') }}"
                     placeholder="••••••"
                     oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)"
-                    class="w-full rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 py-3 px-4 text-center font-mono text-2xl font-bold tracking-[0.45em] text-slate-900 dark:text-slate-100 focus:border-emerald-500 focus:ring-emerald-500"
+                    class="w-full rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 py-3 px-4 text-center font-mono text-xl sm:text-2xl font-bold tracking-[0.3em] sm:tracking-[0.45em] text-slate-900 dark:text-slate-100 focus:border-emerald-500 focus:ring-emerald-500"
                 >
             </div>
 

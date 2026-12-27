@@ -69,7 +69,7 @@
     <x-motion-styles />
     @stack('styles')
 </head>
-<body class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased flex flex-col">
+<body class="min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased flex flex-col">
     @php
         $user = auth()->user();
     @endphp

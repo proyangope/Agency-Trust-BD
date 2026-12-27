@@ -47,7 +47,7 @@
     <x-motion-styles />
     @stack('styles')
 </head>
-<body class="min-h-screen @yield('body-class', 'bg-slate-100 dark:bg-slate-950') flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 antialiased">
+<body class="min-h-screen overflow-x-clip @yield('body-class', 'bg-slate-100 dark:bg-slate-950') flex flex-col justify-center pt-16 pb-10 sm:py-10 px-4 sm:px-6 lg:px-8 antialiased">
     <div class="fixed top-4 right-4 z-50">
         <x-theme-toggle class="bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm" />
     </div>

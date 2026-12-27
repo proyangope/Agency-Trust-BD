@@ -143,7 +143,7 @@
                         <div class="space-y-4">
                             @foreach($reviews as $review)
                                 <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-                                    <div class="flex items-start justify-between gap-3">
+                                    <div class="flex flex-wrap items-start justify-between gap-3">
                                         <div class="flex items-center gap-3">
                                             <x-avatar :src="$review->client?->avatar_url" :name="$review->client?->full_name ?? 'Verified Seeker'" size="sm" :tone="$review->client?->isWorker() ? 'sky' : 'emerald'" />
                                             <div>

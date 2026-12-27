@@ -104,7 +104,7 @@
                 @else
                     <div class="divide-y divide-slate-100 dark:divide-slate-800">
                         @foreach($recentLeads as $lead)
-                            <div class="py-3 flex items-center justify-between gap-2">
+                            <div class="py-3 flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex items-center gap-2.5">
                                     <x-avatar :src="$lead->client?->avatar_url" :name="$lead->client?->full_name ?? 'Client'" size="sm" :tone="$lead->client_type->value === 'WORKER' ? 'sky' : 'emerald'" />
                                     <div>

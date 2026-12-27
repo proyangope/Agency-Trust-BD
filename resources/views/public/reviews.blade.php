@@ -84,7 +84,7 @@
                 @foreach($reviews as $review)
                     <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col justify-between gap-4">
                         <div class="space-y-3">
-                            <div class="flex items-start justify-between gap-3">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div class="flex items-center gap-3">
                                     @if($review->agency)
                                         <x-avatar :src="$review->agency->logo_url" :name="$review->agency->agency_name" size="md" shape="square" />
@@ -141,7 +141,7 @@
                             @endif
                         </div>
 
-                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div class="flex items-center gap-2">
                                 <x-avatar :src="$review->client?->avatar_url" :name="$review->client?->full_name ?? 'Verified Seeker'" size="xs" :tone="$review->client?->isWorker() ? 'sky' : 'emerald'" />
                                 <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $review->client?->full_name ?? 'Verified Seeker' }}</span>

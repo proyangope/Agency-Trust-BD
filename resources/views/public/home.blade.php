@@ -57,7 +57,7 @@
             </form>
 
             <!-- Quick Platform Stats -->
-            <div class="mt-8 grid grid-cols-3 gap-4 max-w-2xl text-center sm:text-left">
+            <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-2xl text-left">
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl p-3.5">
                     <p class="text-2xl font-bold text-slate-900 dark:text-slate-100">{{ $stats['verified_agencies'] }}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400">Approved Agencies</p>
@@ -76,7 +76,7 @@
 
     <!-- Explore by Top Destinations -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
-        <div class="flex items-end justify-between mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
             <div>
                 <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Explore by Top Destinations</h2>
                 <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Jump directly to agencies verified for your target study or work country.</p>
@@ -100,7 +100,7 @@
 
     <!-- Top Verified Agencies -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
-        <div class="flex items-end justify-between mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
             <div>
                 <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Top Verified Agencies</h2>
                 <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Ranked by live Trust Score (Trade License, BMET/MoCAT, Verified Reviews &amp; Lead Response).</p>
@@ -134,7 +134,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 @foreach($recentReviews as $review)
                     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
                             <div class="flex items-center gap-3">
                                 <x-avatar :src="$review->client?->avatar_url" :name="$review->client?->full_name ?? 'Verified Client'" size="md" :tone="$review->client?->isWorker() ? 'sky' : 'emerald'" />
                                 <div>
