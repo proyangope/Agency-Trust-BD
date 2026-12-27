@@ -10,9 +10,9 @@
         <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3">
                 @if($agency->logo_url)
-                    <img src="{{ $agency->logo_url }}" alt="{{ $agency->agency_name }}" class="h-12 w-12 rounded-xl object-cover border border-slate-200">
+                    <img src="{{ $agency->logo_url }}" alt="{{ $agency->agency_name }}" class="h-12 w-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
                 @else
-                    <div class="h-12 w-12 rounded-xl bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-lg shrink-0">
+                    <div class="h-12 w-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold flex items-center justify-center text-lg shrink-0">
                         {{ mb_strtoupper(mb_substr($agency->agency_name, 0, 2)) }}
                     </div>
                 @endif
@@ -28,7 +28,7 @@
                 <form method="POST" action="{{ route('client.bookmark.toggle', $agency) }}">
                     @csrf
                     <button type="submit" title="{{ $isSaved ? 'Remove bookmark' : 'Save agency' }}"
-                        class="p-2 rounded-lg border {{ $isSaved ? 'bg-amber-50 border-amber-300 text-amber-600' : 'border-slate-200 text-slate-400 hover:text-slate-600' }}">
+                        class="p-2 rounded-lg border {{ $isSaved ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400' : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200' }}">
                         <svg class="h-4 w-4" fill="{{ $isSaved ? 'currentColor' : 'none' }}" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                         </svg>

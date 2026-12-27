@@ -25,10 +25,10 @@
 
             <div class="w-full sm:w-56">
                 <div class="flex justify-between text-xs font-bold mb-1">
-                    <span class="text-slate-600">Completion</span>
-                    <span class="text-emerald-700">{{ $completion }}%</span>
+                    <span class="text-slate-600 dark:text-slate-400">Completion</span>
+                    <span class="text-emerald-700 dark:text-emerald-400">{{ $completion }}%</span>
                 </div>
-                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div class="h-full bg-emerald-600 rounded-full" style="width: {{ $completion }}%"></div>
                 </div>
             </div>

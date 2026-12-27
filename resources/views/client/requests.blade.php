@@ -51,29 +51,37 @@
                                     </td>
                                     <td class="px-5 py-4 font-bold text-emerald-700 dark:text-emerald-400">{{ $lead->agency?->trust_score }}%</td>
                                     <td class="px-5 py-4">
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $lead->status->badgeClasses() }}">
+                                        @php
+                                            $reqDarkMap = [
+                                                'bg-sky-100 text-sky-800 border-sky-200' => 'dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+                                                'bg-amber-100 text-amber-800 border-amber-200' => 'dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+                                                'bg-emerald-100 text-emerald-800 border-emerald-200' => 'dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+                                            ];
+                                            $reqBadge = $lead->status->badgeClasses();
+                                        @endphp
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $reqBadge }} {{ $reqDarkMap[$reqBadge] ?? '' }}">
                                             {{ $lead->status->clientLabel() }}
                                         </span>
                                     </td>
-                                    <td class="px-5 py-4 text-xs text-slate-600 space-y-0.5">
+                                    <td class="px-5 py-4 text-xs text-slate-600 dark:text-slate-400 space-y-0.5">
                                         <p>Sent: {{ $lead->created_at->format('d M Y, h:i A') }}</p>
                                         @if($lead->viewed_at)
                                             <p>Viewed: {{ $lead->viewed_at->format('d M Y, h:i A') }}</p>
                                         @endif
                                         @if($lead->contacted_at)
-                                            <p class="text-emerald-700 font-semibold">Contacted: {{ $lead->contacted_at->format('d M Y, h:i A') }}</p>
+                                            <p class="text-emerald-700 dark:text-emerald-400 font-semibold">Contacted: {{ $lead->contacted_at->format('d M Y, h:i A') }}</p>
                                         @endif
                                     </td>
                                     <td class="px-5 py-4 text-right space-x-2 whitespace-nowrap">
                                         @if($lead->agency?->whatsapp_url)
                                             <a href="{{ $lead->agency->whatsapp_url }}" target="_blank" rel="noopener noreferrer"
-                                                class="inline-block px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                                                class="inline-block px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/60">
                                                 WhatsApp
                                             </a>
                                         @endif
                                         @if($lead->agency?->contact_phone)
                                             <a href="tel:{{ $lead->agency->contact_phone }}"
-                                                class="inline-block px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold">
+                                                class="inline-block px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700">
                                                 Call
                                             </a>
                                         @endif

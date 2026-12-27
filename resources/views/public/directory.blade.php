@@ -10,7 +10,7 @@
                 <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Showing Admin-approved agencies only. Sorted by live Trust Score.</p>
             </div>
             @if(auth()->user()?->isWorker() && $filters['bmet_only'])
-                <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold">
+                <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-300 text-xs font-semibold">
                     Worker Mode: Prioritizing BMET Verified Agencies
                 </span>
             @endif

@@ -33,6 +33,28 @@
         html.dark textarea::placeholder {
             color: rgb(148 163 184);
         }
+        html.dark nav[aria-label="Pagination Navigation"] a,
+        html.dark nav[aria-label="Pagination Navigation"] span[aria-disabled="true"] > span,
+        html.dark nav[aria-label="Pagination Navigation"] span[aria-current="page"] > span {
+            background-color: rgb(15 23 42);
+            border-color: rgb(51 65 85);
+            color: rgb(226 232 240);
+        }
+        html.dark nav[aria-label="Pagination Navigation"] span[aria-current="page"] > span {
+            background-color: rgb(5 150 105);
+            border-color: rgb(5 150 105);
+            color: rgb(255 255 255);
+        }
+        html.dark nav[aria-label="Pagination Navigation"] a:hover {
+            background-color: rgb(30 41 59);
+            color: rgb(255 255 255);
+        }
+        html.dark nav[aria-label="Pagination Navigation"] p {
+            color: rgb(148 163 184);
+        }
+        html.dark nav[aria-label="Pagination Navigation"] p span {
+            color: rgb(241 245 249);
+        }
     </style>
     <x-motion-styles />
     @stack('styles')

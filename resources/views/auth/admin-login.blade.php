@@ -7,7 +7,7 @@
 @section('subtitle', 'Private Admin Control Portal • Invite-Only Access')
 
 @section('content')
-    <div class="mb-4 rounded-xl bg-slate-900 text-slate-100 p-3.5 text-xs flex items-center justify-between">
+    <div class="mb-4 rounded-xl bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-100 p-3.5 text-xs flex items-center justify-between">
         <span>Restricted Gatekeeper Access</span>
         <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">No Public Sign-Up</span>
     </div>
@@ -27,7 +27,7 @@
                 class="w-full rounded-xl border-slate-300 text-sm focus:border-slate-800 focus:ring-slate-800">
         </div>
 
-        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow">
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 text-white font-semibold text-sm shadow transition-colors">
             Sign In to Admin Portal
         </button>
     </form>

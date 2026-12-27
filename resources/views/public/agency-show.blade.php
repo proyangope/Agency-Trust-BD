@@ -11,7 +11,7 @@
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="{ reviewModal: {{ $errors->hasAny(['country', 'rating', 'review_text', 'proof_doc']) ? 'true' : 'false' }}, scamModal: {{ $errors->hasAny(['reason', 'evidence_doc']) ? 'true' : 'false' }} }">
         @if(! $agency->isApproved())
-            <div class="mb-6 rounded-2xl bg-amber-50 border border-amber-200 px-5 py-4 text-sm text-amber-900 font-medium">
+            <div class="mb-6 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 px-5 py-4 text-sm text-amber-900 dark:text-amber-200 font-medium">
                 Preview Mode: This agency is currently <strong>{{ $agency->status->value }}</strong> and is hidden from public directory searches.
             </div>
         @endif
@@ -24,9 +24,9 @@
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <div class="flex items-start gap-4">
                             @if($agency->logo_url)
-                                <img src="{{ $agency->logo_url }}" alt="{{ $agency->agency_name }}" class="h-16 w-16 rounded-2xl object-cover border border-slate-200">
+                                <img src="{{ $agency->logo_url }}" alt="{{ $agency->agency_name }}" class="h-16 w-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
                             @else
-                                <div class="h-16 w-16 rounded-2xl bg-emerald-100 text-emerald-800 font-bold text-2xl flex items-center justify-center shrink-0">
+                                <div class="h-16 w-16 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold text-2xl flex items-center justify-center shrink-0">
                                     {{ mb_strtoupper(mb_substr($agency->agency_name, 0, 2)) }}
                                 </div>
                             @endif
@@ -50,7 +50,7 @@
                             <form method="POST" action="{{ route('client.bookmark.toggle', $agency) }}">
                                 @csrf
                                 <button type="submit"
-                                    class="px-3.5 py-2 rounded-xl border text-sm font-semibold {{ $isSaved ? 'bg-amber-50 border-amber-300 text-amber-700' : 'border-slate-300 text-slate-700 hover:bg-slate-50' }}">
+                                    class="px-3.5 py-2 rounded-xl border text-sm font-semibold {{ $isSaved ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800' }}">
                                     {{ $isSaved ? '★ Saved' : '☆ Save Agency' }}
                                 </button>
                             </form>
@@ -207,7 +207,7 @@
                             @if($user->isClient())
                                 @if($alreadyRequested)
                                     <a href="{{ route('client.requests.index') }}"
-                                        class="block w-full text-center py-3 px-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm font-bold">
+                                        class="block w-full text-center py-3 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-bold">
                                         ✓ Consultation Sent — Track Status
                                     </a>
                                 @else
@@ -218,7 +218,7 @@
                                             Request Free Consultation / Apply
                                         </button>
                                     </form>
-                                    <p class="text-xs text-slate-500 text-center">1-click sends your saved profile directly—zero re-typing.</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 text-center">1-click sends your saved profile directly—zero re-typing.</p>
                                 @endif
                             @endif
                         @else
@@ -226,8 +226,8 @@
                                 class="block w-full text-center py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
                                 Sign In to Request Free Consultation
                             </a>
-                            <p class="text-xs text-slate-500 text-center">
-                                New here? <a href="{{ route('register') }}" class="text-emerald-700 font-semibold hover:underline">Create a free Student, Worker, or Tourist account</a>.
+                            <p class="text-xs text-slate-500 dark:text-slate-400 text-center">
+                                New here? <a href="{{ route('register') }}" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">Create a free Student, Worker, or Tourist account</a>.
                             </p>
                         @endauth
                     @endif
@@ -235,21 +235,21 @@
                     <div class="grid grid-cols-2 gap-2.5 pt-2">
                         @if($agency->whatsapp_url)
                             <a href="{{ $agency->whatsapp_url }}" target="_blank" rel="noopener noreferrer"
-                                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-semibold hover:bg-emerald-100">
+                                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/60">
                                 WhatsApp
                             </a>
                         @endif
                         @if($agency->contact_phone)
                             <a href="tel:{{ $agency->contact_phone }}"
-                                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-sm font-semibold hover:bg-slate-200">
+                                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700">
                                 Call Now
                             </a>
                         @endif
                     </div>
 
                     @guest
-                        <p class="text-xs text-slate-500 pt-2 border-t border-slate-100">
-                            Want to leave a proof-verified review or report suspicious activity? <a href="{{ route('login') }}" class="text-emerald-700 font-semibold hover:underline">Sign in</a>.
+                        <p class="text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            Want to leave a proof-verified review or report suspicious activity? <a href="{{ route('login') }}" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">Sign in</a>.
                         </p>
                     @endguest
                 </div>

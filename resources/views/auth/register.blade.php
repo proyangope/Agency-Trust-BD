@@ -60,7 +60,7 @@
             <x-password-strength-meter password-id="password" confirm-id="password_confirmation" match-id="password-match-feedback" />
         </div>
 
-        <p x-show="role === 'AGENCY'" x-cloak class="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3">
+        <p x-show="role === 'AGENCY'" x-cloak class="text-xs bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 text-amber-800 dark:text-amber-200 rounded-xl p-3">
             Agencies start as <strong>PENDING</strong> and remain hidden from public search until an Admin verifies your Trade License, NID &amp; office documents.
         </p>
 

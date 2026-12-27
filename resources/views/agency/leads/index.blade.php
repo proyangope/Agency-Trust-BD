@@ -23,7 +23,7 @@
                     <option value="WORKER" @selected($typeFilter === 'WORKER')>Worker</option>
                     <option value="TOURIST" @selected($typeFilter === 'TOURIST')>Tourist</option>
                 </select>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Filter</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Filter</button>
             </form>
         </div>
 
@@ -34,7 +34,7 @@
         @else
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
                         <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400">
                             <tr>
                                 <th class="px-5 py-3.5 text-left font-bold">Applicant</th>
@@ -83,7 +83,7 @@
                                     </td>
                                     <td class="px-5 py-4 text-right space-x-2 whitespace-nowrap">
                                         <a href="{{ route('agency.leads.show', $lead) }}"
-                                            class="inline-block px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">
+                                            class="inline-block px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
                                             View Details
                                         </a>
                                         @if($lead->status->value !== 'CONTACTED')
