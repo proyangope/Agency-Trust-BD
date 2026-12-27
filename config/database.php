@@ -3,6 +3,38 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+$resolveMysqlSslOptions = static function (): array {
+    if (! extension_loaded('pdo_mysql')) {
+        return [];
+    }
+
+    $explicitCa = env('MYSQL_ATTR_SSL_CA');
+    if (is_string($explicitCa) && $explicitCa !== '' && is_file($explicitCa)) {
+        return [Mysql::ATTR_SSL_CA => $explicitCa];
+    }
+
+    $host = (string) env('DB_HOST', '');
+    $requiresSsl = filter_var(env('DB_SSL', false), FILTER_VALIDATE_BOOLEAN)
+        || str_contains($host, 'tidbcloud.com');
+
+    if (! $requiresSsl) {
+        return [];
+    }
+
+    foreach ([
+        ini_get('openssl.cafile') ?: null,
+        ini_get('curl.cainfo') ?: null,
+        '/etc/ssl/certs/ca-certificates.crt',
+        '/etc/pki/tls/certs/ca-bundle.crt',
+    ] as $candidate) {
+        if (is_string($candidate) && $candidate !== '' && is_file($candidate)) {
+            return [Mysql::ATTR_SSL_CA => $candidate];
+        }
+    }
+
+    return [];
+};
+
 return [
 
     /*
@@ -59,9 +91,7 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => $resolveMysqlSslOptions(),
         ],
 
         'mariadb' => [
@@ -79,9 +109,7 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => $resolveMysqlSslOptions(),
         ],
 
         'pgsql' => [
