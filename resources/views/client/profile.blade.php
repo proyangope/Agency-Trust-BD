@@ -84,8 +84,29 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Expected Intake *</label>
-                            <input type="text" name="expected_intake" value="{{ old('expected_intake', $studentProfile->expected_intake) }}" required placeholder="e.g., Fall 2026"
-                                class="w-full rounded-xl border-slate-300 text-sm">
+                            @php
+                                $intakeSeasons = ['Spring' => ['Jan–Apr', 4], 'Summer' => ['May–Aug', 8], 'Fall' => ['Sep–Dec', 12]];
+                                $intakeNow = now();
+                                $intakeOptions = [];
+                                for ($intakeYear = (int) $intakeNow->format('Y'); $intakeYear <= (int) $intakeNow->format('Y') + 3; $intakeYear++) {
+                                    foreach ($intakeSeasons as $season => [$months, $endMonth]) {
+                                        if ($intakeYear === (int) $intakeNow->format('Y') && (int) $intakeNow->format('n') > $endMonth) {
+                                            continue;
+                                        }
+                                        $intakeOptions["{$season} {$intakeYear}"] = "{$season} {$intakeYear} ({$months})";
+                                    }
+                                }
+                                $intakeSelected = old('expected_intake', $studentProfile->expected_intake);
+                            @endphp
+                            <select name="expected_intake" required class="w-full rounded-xl border-slate-300 text-sm">
+                                <option value="">Select Intake</option>
+                                @if(filled($intakeSelected) && ! array_key_exists($intakeSelected, $intakeOptions))
+                                    <option value="{{ $intakeSelected }}" selected>{{ $intakeSelected }}</option>
+                                @endif
+                                @foreach($intakeOptions as $intakeValue => $intakeLabel)
+                                    <option value="{{ $intakeValue }}" @selected($intakeSelected === $intakeValue)>{{ $intakeLabel }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimated Budget (BDT) *</label>
