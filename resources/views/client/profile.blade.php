@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'My Profile — AgencyTrust BD')
+@section('title', 'My Profile â€” AgencyTrust BD')
 
 @section('content')
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -18,7 +18,7 @@
                         @endif
                     </h1>
                     <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                        Text &amp; numeric details only—no passport, transcript, or NID file uploads are required on your profile.
+                        Text &amp; numeric details onlyâ€”no passport, transcript, or NID file uploads are required on your profile.
                     </p>
                 </div>
             </div>
@@ -58,7 +58,7 @@
                         </div>
                         <div class="flex-1">
                             <label for="avatar" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                                Profile Photo (Optional — JPG/PNG/WEBP, max 2MB)
+                                Profile Photo (Optional â€” JPG/PNG/WEBP, max 2MB)
                             </label>
                             <input id="avatar" type="file" name="avatar" accept="image/jpeg,image/png,image/webp"
                                 data-file-preview data-preview-slot="#client-avatar-preview-slot" data-preview-size="h-12 w-12" data-preview-shape="circle"
@@ -122,10 +122,13 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Institution Name *</label>
-                            <input type="text" name="institution_name" value="{{ old('institution_name', $studentProfile->institution_name) }}" required
+                        <div class="relative" id="institution-autocomplete">
+                            <label for="institution_name_input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Institution Name *</label>
+                            <input type="text" id="institution_name_input" name="institution_name" value="{{ old('institution_name', $studentProfile->institution_name) }}" required
+                                autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="institution_suggestions"
                                 class="w-full rounded-xl border-slate-300 text-sm">
+                            <ul id="institution_suggestions" role="listbox" hidden
+                                class="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 text-sm"></ul>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">SSC GPA (out of 5.00) *</label>
@@ -328,3 +331,164 @@
         </form>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    var input = document.getElementById('institution_name_input');
+    var list = document.getElementById('institution_suggestions');
+    if (!input || !list) return;
+
+    var UNIVERSITIES = [
+        // Public universities
+        'University of Dhaka (DU)', 'Bangladesh University of Engineering and Technology (BUET)', 'University of Rajshahi (RU)',
+        'University of Chittagong (CU)', 'Jahangirnagar University (JU)', 'Islamic University, Kushtia (IU)', 'Khulna University (KU)',
+        'Bangladesh Agricultural University (BAU)', 'Shahjalal University of Science and Technology (SUST)', 'Jagannath University (JnU)',
+        'Jatiya Kabi Kazi Nazrul Islam University (JKKNIU)', 'Chittagong University of Engineering and Technology (CUET)',
+        'Khulna University of Engineering and Technology (KUET)', 'Rajshahi University of Engineering and Technology (RUET)',
+        'Dhaka University of Engineering and Technology (DUET)', 'Bangladesh University of Textiles (BUTEX)',
+        'Bangabandhu Sheikh Mujib Medical University (BSMMU)', 'National University Bangladesh (NU)', 'Bangladesh Open University (BOU)',
+        'Islamic University of Technology (IUT)', 'Bangladesh University of Professionals (BUP)',
+        'Military Institute of Science and Technology (MIST)', 'Hajee Mohammad Danesh Science and Technology University (HSTU)',
+        'Mawlana Bhashani Science and Technology University (MBSTU)', 'Patuakhali Science and Technology University (PSTU)',
+        'Sher-e-Bangla Agricultural University (SAU)', 'Sylhet Agricultural University (SAU)', 'Khulna Agricultural University (KAU)',
+        'Chittagong Veterinary and Animal Sciences University (CVASU)', 'Bangabandhu Sheikh Mujibur Rahman Agricultural University (BSMRAU)',
+        'Jashore University of Science and Technology (JUST)', 'Pabna University of Science and Technology (PUST)',
+        'Noakhali Science and Technology University (NSTU)', 'University of Barishal (BU)', 'Rangamati Science and Technology University (RMSTU)',
+        'Comilla University (CoU)', 'Begum Rokeya University, Rangpur (BRUR)',
+        'Bangabandhu Sheikh Mujibur Rahman Science and Technology University (BSMRSTU)',
+        'Bangabandhu Sheikh Mujibur Rahman Maritime University (BSMRMU)',
+        'Bangamata Sheikh Fojilatunnesa Mujib Science and Technology University (BSFMSTU)',
+        'Rajshahi Science and Technology University (RSTU)', 'Bangladesh Army University of Engineering and Technology (BAUET)',
+        'Bangladesh Army University of Science and Technology (BAUST)', 'Bangladesh Army International University of Science and Technology (BAIUST)',
+        'Islamic Arabic University (IAU)', 'Aviation and Aerospace University, Bangladesh (BAAU)',
+        // Private universities
+        'North South University (NSU)', 'BRAC University (BRACU)', 'Independent University, Bangladesh (IUB)',
+        'American International University-Bangladesh (AIUB)', 'East West University (EWU)', 'United International University (UIU)',
+        'Ahsanullah University of Science and Technology (AUST)', 'Daffodil International University (DIU)', 'Stamford University Bangladesh (SUB)',
+        'University of Liberal Arts Bangladesh (ULAB)', 'BGC Trust University Bangladesh (BGCTUB)', 'Southeast University (SEU)',
+        'Northern University Bangladesh (NUB)', 'Eastern University (EU)', 'Dhaka International University (DIU)', 'Uttara University (UU)',
+        'Green University of Bangladesh (GUB)', 'Bangladesh University (BU)', 'Prime University (PU)', 'Premier University, Chittagong (PUC)',
+        'University of Asia Pacific (UAP)', 'Metropolitan University, Sylhet (MU)', 'Leading University (LU)', 'Sylhet International University (SIU)',
+        'Presidency University (PU)', 'Atish Dipankar University of Science and Technology (ADUST)', 'Victoria University of Bangladesh (VUB)',
+        'University of Development Alternative (UODA)', 'Primeasia University (PAU)', 'Southern University Bangladesh (SUB)',
+        'International Islamic University Chittagong (IIUC)', 'Asian University of Bangladesh (AUB)', 'City University (CU)',
+        'Canadian University of Bangladesh (CUB)', 'World University of Bangladesh (WUB)', 'Manarat International University (MIU)',
+        'Bangladesh University of Business and Technology (BUBT)', 'Royal University of Dhaka (RUD)', 'Gono Bishwabidyalay (GB)',
+        'Shanto-Mariam University of Creative Technology (SMUCT)', 'State University of Bangladesh (SUB)',
+        'University of Information Technology and Sciences (UITS)', 'Central Women\'s University (CWU)', 'Sonargaon University (SU)',
+        'Fareast International University (FIU)', 'European University of Bangladesh (EUB)', 'IBAIS University (IBAIS)',
+        'Hamdard University Bangladesh (HUB)', 'Notre Dame University Bangladesh (NDUB)', 'North East University Bangladesh (NEUB)',
+        'North Western University, Khulna (NWU)', 'Port City International University (PCIU)', 'Varendra University (VU)',
+        'Pundra University of Science and Technology (PUST)', 'Z.H. Sikder University of Science and Technology (ZHSUST)',
+        'Britannia University (BU)', 'University of South Asia (UNISA)', 'Ranada Prasad Shaha University (RPSU)',
+        'Cox\'s Bazar International University (CBIU)', 'Chittagong Independent University (CIU)', 'East Delta University (EDU)',
+        'Feni University (FU)', 'Khwaja Yunus Ali University (KYAU)', 'Anwer Khan Modern University (AKMU)', 'German University Bangladesh (GUB)',
+        'Global University Bangladesh (GUB)', 'Time University, Bangladesh (TUB)', 'Southern University Bangladesh (SUB)',
+        'Northern University of Business and Technology Khulna (NUBTK)', 'Exim Bank Agricultural University Bangladesh (EBAUB)',
+        'First Capital University of Bangladesh (FCUB)', 'Sheikh Fazilatunnesa Mujib University (SFMU)', 'Rabindra Maitree University (RMU)',
+        'Ishakha International University (IIU)', 'Bangladesh Islamic University (BIU)',
+        'International University of Business Agriculture and Technology (IUBAT)'
+    ];
+
+    var MAX_RESULTS = 8;
+    var active = -1;
+    var current = [];
+
+    function abbr(name) {
+        var m = name.match(/\(([^)]+)\)\s*$/);
+        return m ? m[1].toLowerCase() : '';
+    }
+
+    function score(name, q) {
+        var n = name.toLowerCase();
+        var a = abbr(name);
+        if (a === q) return 0;
+        if (a.indexOf(q) === 0) return 1;
+        if (n.indexOf(q) === 0) return 2;
+        if (n.indexOf(' ' + q) !== -1) return 3;
+        if (n.indexOf(q) !== -1 || a.indexOf(q) !== -1) return 4;
+        return -1;
+    }
+
+    function search(raw) {
+        var q = raw.trim().toLowerCase();
+        if (!q) return [];
+        var seen = {};
+        return UNIVERSITIES.map(function (name, i) { return { name: name, s: score(name, q), i: i }; })
+            .filter(function (r) { if (r.s < 0 || seen[r.name]) return false; seen[r.name] = true; return true; })
+            .sort(function (x, y) { return x.s - y.s || x.i - y.i; })
+            .slice(0, MAX_RESULTS)
+            .map(function (r) { return r.name; });
+    }
+
+    function close() {
+        list.hidden = true;
+        list.innerHTML = '';
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        active = -1;
+        current = [];
+    }
+
+    function highlight() {
+        Array.prototype.forEach.call(list.children, function (li, i) {
+            var on = i === active;
+            li.setAttribute('aria-selected', on ? 'true' : 'false');
+            li.classList.toggle('bg-emerald-50', on);
+            li.classList.toggle('dark:bg-emerald-900/30', on);
+            if (on) {
+                input.setAttribute('aria-activedescendant', li.id);
+                li.scrollIntoView({ block: 'nearest' });
+            }
+        });
+    }
+
+    function choose(name) {
+        input.value = name;
+        close();
+        input.focus();
+    }
+
+    function render() {
+        current = search(input.value);
+        list.innerHTML = '';
+        active = -1;
+        if (!current.length) { close(); return; }
+        current.forEach(function (name, i) {
+            var li = document.createElement('li');
+            li.id = 'institution_option_' + i;
+            li.setAttribute('role', 'option');
+            li.setAttribute('aria-selected', 'false');
+            li.className = 'px-3 py-2 cursor-pointer text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/30';
+            li.textContent = name;
+            li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(name); });
+            list.appendChild(li);
+        });
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+    }
+
+    input.addEventListener('input', function (e) {
+        render();
+    });
+
+    input.addEventListener('keydown', function (e) {
+        if (list.hidden) {
+            if (e.key === 'ArrowDown' && input.value.trim()) { render(); e.preventDefault(); }
+            return;
+        }
+        if (e.key === 'ArrowDown') { active = (active + 1) % current.length; highlight(); e.preventDefault(); }
+        else if (e.key === 'ArrowUp') { active = (active - 1 + current.length) % current.length; highlight(); e.preventDefault(); }
+        else if (e.key === 'Enter') { if (active >= 0) { e.preventDefault(); choose(current[active]); } }
+        else if (e.key === 'Escape') { close(); }
+        else if (e.key === 'Tab') { close(); }
+    });
+
+    input.addEventListener('blur', function () { setTimeout(close, 100); });
+    document.addEventListener('click', function (e) {
+        if (!document.getElementById('institution-autocomplete').contains(e.target)) close();
+    });
+})();
+</script>
+@endpush
