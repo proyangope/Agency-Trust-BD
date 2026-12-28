@@ -337,89 +337,188 @@
 (function () {
     var input = document.getElementById('institution_name_input');
     var list = document.getElementById('institution_suggestions');
-    if (!input || !list) return;
+    var wrap = document.getElementById('institution-autocomplete');
+    if (!input || !list || !wrap) return;
 
+    // Static list of UGC-recognised universities in Bangladesh (frontend-only; custom names are still allowed).
     var UNIVERSITIES = [
-        // Public universities
-        'University of Dhaka (DU)', 'Bangladesh University of Engineering and Technology (BUET)', 'University of Rajshahi (RU)',
-        'University of Chittagong (CU)', 'Jahangirnagar University (JU)', 'Islamic University, Kushtia (IU)', 'Khulna University (KU)',
-        'Bangladesh Agricultural University (BAU)', 'Shahjalal University of Science and Technology (SUST)', 'Jagannath University (JnU)',
-        'Jatiya Kabi Kazi Nazrul Islam University (JKKNIU)', 'Chittagong University of Engineering and Technology (CUET)',
-        'Khulna University of Engineering and Technology (KUET)', 'Rajshahi University of Engineering and Technology (RUET)',
-        'Dhaka University of Engineering and Technology (DUET)', 'Bangladesh University of Textiles (BUTEX)',
-        'Bangabandhu Sheikh Mujib Medical University (BSMMU)', 'National University Bangladesh (NU)', 'Bangladesh Open University (BOU)',
-        'Islamic University of Technology (IUT)', 'Bangladesh University of Professionals (BUP)',
-        'Military Institute of Science and Technology (MIST)', 'Hajee Mohammad Danesh Science and Technology University (HSTU)',
-        'Mawlana Bhashani Science and Technology University (MBSTU)', 'Patuakhali Science and Technology University (PSTU)',
-        'Sher-e-Bangla Agricultural University (SAU)', 'Sylhet Agricultural University (SAU)', 'Khulna Agricultural University (KAU)',
-        'Chittagong Veterinary and Animal Sciences University (CVASU)', 'Bangabandhu Sheikh Mujibur Rahman Agricultural University (BSMRAU)',
-        'Jashore University of Science and Technology (JUST)', 'Pabna University of Science and Technology (PUST)',
-        'Noakhali Science and Technology University (NSTU)', 'University of Barishal (BU)', 'Rangamati Science and Technology University (RMSTU)',
-        'Comilla University (CoU)', 'Begum Rokeya University, Rangpur (BRUR)',
-        'Bangabandhu Sheikh Mujibur Rahman Science and Technology University (BSMRSTU)',
-        'Bangabandhu Sheikh Mujibur Rahman Maritime University (BSMRMU)',
+        // ---- Public universities ----
+        'University of Dhaka (DU)',
+        'University of Rajshahi (RU)',
+        'Bangladesh Agricultural University (BAU)',
+        'Bangladesh University of Engineering and Technology (BUET)',
+        'University of Chittagong (CU)',
+        'Jahangirnagar University (JU)',
+        'Islamic University, Kushtia (IU)',
+        'Shahjalal University of Science and Technology (SUST)',
+        'Khulna University (KU)',
+        'National University, Bangladesh (NU)',
+        'Bangladesh Open University (BOU)',
+        'Bangabandhu Sheikh Mujibur Rahman Agricultural University (BSMRAU)',
+        'Hajee Mohammad Danesh Science and Technology University (HSTU)',
+        'Mawlana Bhashani Science and Technology University (MBSTU)',
+        'Patuakhali Science and Technology University (PSTU)',
+        'Sher-e-Bangla Agricultural University (SAU)',
+        'Chittagong University of Engineering and Technology (CUET)',
+        'Rajshahi University of Engineering and Technology (RUET)',
+        'Khulna University of Engineering and Technology (KUET)',
+        'Dhaka University of Engineering and Technology, Gazipur (DUET)',
+        'Chittagong Veterinary and Animal Sciences University (CVASU)',
+        'Sylhet Agricultural University (SAU)',
+        'Jatiya Kabi Kazi Nazrul Islam University (JKKNIU)',
+        'Jagannath University (JnU)',
+        'Comilla University (CoU)',
+        'Noakhali Science and Technology University (NSTU)',
+        'Jashore University of Science and Technology (JUST)',
+        'Begum Rokeya University, Rangpur (BRUR)',
+        'Bangladesh University of Professionals (BUP)',
+        'Bangladesh University of Textiles (BUTEX)',
+        'Pabna University of Science and Technology (PUST)',
+        'University of Barishal (BU)',
+        'Rangamati Science and Technology University (RMSTU)',
+        'Bangabandhu Sheikh Mujibur Rahman Science and Technology University, Gopalganj (BSMRSTU)',
+        'Islamic Arabic University (IAU)',
+        'Bangabandhu Sheikh Mujib Medical University (BSMMU)',
+        'Khulna Agricultural University (KAU)',
+        'Rajshahi Science and Technology University (RSTU)',
+        'Chittagong Medical University (CMU)',
+        'Rajshahi Medical University (RMU)',
+        'Sylhet Medical University (SMU)',
         'Bangamata Sheikh Fojilatunnesa Mujib Science and Technology University (BSFMSTU)',
-        'Rajshahi Science and Technology University (RSTU)', 'Bangladesh Army University of Engineering and Technology (BAUET)',
-        'Bangladesh Army University of Science and Technology (BAUST)', 'Bangladesh Army International University of Science and Technology (BAIUST)',
-        'Islamic Arabic University (IAU)', 'Aviation and Aerospace University, Bangladesh (BAAU)',
-        // Private universities
-        'North South University (NSU)', 'BRAC University (BRACU)', 'Independent University, Bangladesh (IUB)',
-        'American International University-Bangladesh (AIUB)', 'East West University (EWU)', 'United International University (UIU)',
-        'Ahsanullah University of Science and Technology (AUST)', 'Daffodil International University (DIU)', 'Stamford University Bangladesh (SUB)',
-        'University of Liberal Arts Bangladesh (ULAB)', 'BGC Trust University Bangladesh (BGCTUB)', 'Southeast University (SEU)',
-        'Northern University Bangladesh (NUB)', 'Eastern University (EU)', 'Dhaka International University (DIU)', 'Uttara University (UU)',
-        'Green University of Bangladesh (GUB)', 'Bangladesh University (BU)', 'Prime University (PU)', 'Premier University, Chittagong (PUC)',
-        'University of Asia Pacific (UAP)', 'Metropolitan University, Sylhet (MU)', 'Leading University (LU)', 'Sylhet International University (SIU)',
-        'Presidency University (PU)', 'Atish Dipankar University of Science and Technology (ADUST)', 'Victoria University of Bangladesh (VUB)',
-        'University of Development Alternative (UODA)', 'Primeasia University (PAU)', 'Southern University Bangladesh (SUB)',
-        'International Islamic University Chittagong (IIUC)', 'Asian University of Bangladesh (AUB)', 'City University (CU)',
-        'Canadian University of Bangladesh (CUB)', 'World University of Bangladesh (WUB)', 'Manarat International University (MIU)',
-        'Bangladesh University of Business and Technology (BUBT)', 'Royal University of Dhaka (RUD)', 'Gono Bishwabidyalay (GB)',
-        'Shanto-Mariam University of Creative Technology (SMUCT)', 'State University of Bangladesh (SUB)',
-        'University of Information Technology and Sciences (UITS)', 'Central Women\'s University (CWU)', 'Sonargaon University (SU)',
-        'Fareast International University (FIU)', 'European University of Bangladesh (EUB)', 'IBAIS University (IBAIS)',
-        'Hamdard University Bangladesh (HUB)', 'Notre Dame University Bangladesh (NDUB)', 'North East University Bangladesh (NEUB)',
-        'North Western University, Khulna (NWU)', 'Port City International University (PCIU)', 'Varendra University (VU)',
-        'Pundra University of Science and Technology (PUST)', 'Z.H. Sikder University of Science and Technology (ZHSUST)',
-        'Britannia University (BU)', 'University of South Asia (UNISA)', 'Ranada Prasad Shaha University (RPSU)',
-        'Cox\'s Bazar International University (CBIU)', 'Chittagong Independent University (CIU)', 'East Delta University (EDU)',
-        'Feni University (FU)', 'Khwaja Yunus Ali University (KYAU)', 'Anwer Khan Modern University (AKMU)', 'German University Bangladesh (GUB)',
-        'Global University Bangladesh (GUB)', 'Time University, Bangladesh (TUB)', 'Southern University Bangladesh (SUB)',
-        'Northern University of Business and Technology Khulna (NUBTK)', 'Exim Bank Agricultural University Bangladesh (EBAUB)',
-        'First Capital University of Bangladesh (FCUB)', 'Sheikh Fazilatunnesa Mujib University (SFMU)', 'Rabindra Maitree University (RMU)',
-        'Ishakha International University (IIU)', 'Bangladesh Islamic University (BIU)',
-        'International University of Business Agriculture and Technology (IUBAT)'
+        'Bangabandhu Sheikh Mujibur Rahman Maritime University (BSMRMU)',
+        'Bangabandhu Sheikh Mujibur Rahman Digital University (BDU)',
+        'Kurigram Agricultural University (KGAU)',
+        'Jamalpur Science and Technology University (JSTU)',
+        'Habiganj Agricultural University (HAU)',
+        'Sunamganj Science and Technology University (SSTU)',
+        'Rabindra University, Bangladesh (RUB)',
+        'Sheikh Hasina University (SHU)',
+        'Aviation and Aerospace University, Bangladesh (BAAU)',
+        'Military Institute of Science and Technology (MIST)',
+        'Bangladesh Army University of Engineering and Technology (BAUET)',
+        'Bangladesh Army University of Science and Technology (BAUST)',
+        'Bangladesh Army International University of Science and Technology (BAIUST)',
+        // ---- International / OIC universities in Bangladesh ----
+        'Islamic University of Technology (IUT)',
+        'Asian University for Women (AUW)',
+        // ---- Private universities ----
+        'North South University (NSU)',
+        'Independent University, Bangladesh (IUB)',
+        'International Islamic University Chittagong (IIUC)',
+        'University of Science and Technology Chittagong (USTC)',
+        'Ahsanullah University of Science and Technology (AUST)',
+        'American International University-Bangladesh (AIUB)',
+        'Daffodil International University (DIU)',
+        'BRAC University (BRACU)',
+        'East West University (EWU)',
+        'United International University (UIU)',
+        'Stamford University Bangladesh (SUB)',
+        'Southeast University (SEU)',
+        'Northern University Bangladesh (NUB)',
+        'University of Asia Pacific (UAP)',
+        'Eastern University (EU)',
+        'Dhaka International University (DIU)',
+        'Uttara University (UU)',
+        'Prime University (PU)',
+        'Bangladesh University of Business and Technology (BUBT)',
+        'Leading University (LU)',
+        'Metropolitan University, Sylhet (MU)',
+        'Premier University, Chittagong (PUC)',
+        'Southern University Bangladesh (SUB)',
+        'Presidency University (PU)',
+        'Atish Dipankar University of Science and Technology (ADUST)',
+        'Primeasia University (PAU)',
+        'Central Women\'s University (CWU)',
+        'University of Development Alternative (UODA)',
+        'Manarat International University (MIU)',
+        'Sylhet International University (SIU)',
+        'Green University of Bangladesh (GUB)',
+        'Northern University of Business and Technology Khulna (NUBTK)',
+        'Shanto-Mariam University of Creative Technology (SMUCT)',
+        'Victoria University of Bangladesh (VUB)',
+        'World University of Bangladesh (WUB)',
+        'Bangladesh University (BU)',
+        'Canadian University of Bangladesh (CUB)',
+        'City University (CU)',
+        'Asian University of Bangladesh (AUB)',
+        'Pundra University of Science and Technology (PUST)',
+        'State University of Bangladesh (SUB)',
+        'Ishakha International University (IIU)',
+        'University of Information Technology and Sciences (UITS)',
+        'University of South Asia (UNISA)',
+        'Port City International University (PCIU)',
+        'Varendra University (VU)',
+        'Fareast International University (FIU)',
+        'Gono Bishwabidyalay (GB)',
+        'European University of Bangladesh (EUB)',
+        'IBAIS University (IBAIS)',
+        'Notre Dame University Bangladesh (NDUB)',
+        'North East University Bangladesh (NEUB)',
+        'North Western University, Khulna (NWU)',
+        'North Bengal International University (NBIU)',
+        'Sonargaon University (SU)',
+        'Royal University of Dhaka (RUD)',
+        'Hamdard University Bangladesh (HUB)',
+        'Britannia University (BU)',
+        'Z.H. Sikder University of Science and Technology (ZHSUST)',
+        'Rabindra Maitree University (RMU)',
+        'Khwaja Yunus Ali University (KYAU)',
+        'Anwer Khan Modern University (AKMU)',
+        'German University Bangladesh (GUB)',
+        'Global University Bangladesh (GUB)',
+        'Time University, Bangladesh (TUB)',
+        'East Delta University (EDU)',
+        'Chittagong Independent University (CIU)',
+        'Cox\'s Bazar International University (CBIU)',
+        'Feni University (FU)',
+        'First Capital University of Bangladesh (FCUB)',
+        'Exim Bank Agricultural University Bangladesh (EBAUB)',
+        'Ranada Prasad Shaha University (RPSU)',
+        'Sheikh Fazilatunnesa Mujib University (SFMU)',
+        'International University of Business Agriculture and Technology (IUBAT)',
+        'BGC Trust University Bangladesh (BGCTUB)',
+        'Bangladesh Islamic University (BIU)',
+        'University of Liberal Arts Bangladesh (ULAB)',
+        'BGMEA University of Fashion and Technology (BUFT)',
+        'Bangladesh University of Health Sciences (BUHS)',
+        'International Standard University (ISU)',
+        'Peoples University of Bangladesh (PUB)',
+        'ASA University Bangladesh (ASAUB)',
+        'University of Global Village (UGV)',
+        'Trust University, Barishal (TUB)',
+        'CCN University of Science and Technology (CCNUST)',
+        'Shah Makhdum Management University (SMMU)',
+        'University of Creative Technology, Chittagong (UCTC)',
+        'ZNRF University of Management Sciences (ZUMS)'
     ];
 
-    var MAX_RESULTS = 8;
+    // De-duplicate, then sort alphabetically once.
+    var seenNames = {};
+    UNIVERSITIES = UNIVERSITIES.filter(function (n) {
+        if (seenNames[n]) return false;
+        seenNames[n] = true;
+        return true;
+    }).sort(function (a, b) { return a.localeCompare(b, 'en', { sensitivity: 'base' }); });
+
+    // Pre-compute lowercase search keys: full display text, name without "(ABBR)", and the abbreviation.
+    var INDEX = UNIVERSITIES.map(function (display) {
+        var m = display.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+        return {
+            display: display,
+            keys: [display.toLowerCase(), (m ? m[1] : display).toLowerCase(), m ? m[2].toLowerCase() : '']
+        };
+    });
+
     var active = -1;
     var current = [];
 
-    function abbr(name) {
-        var m = name.match(/\(([^)]+)\)\s*$/);
-        return m ? m[1].toLowerCase() : '';
-    }
-
-    function score(name, q) {
-        var n = name.toLowerCase();
-        var a = abbr(name);
-        if (a === q) return 0;
-        if (a.indexOf(q) === 0) return 1;
-        if (n.indexOf(q) === 0) return 2;
-        if (n.indexOf(' ' + q) !== -1) return 3;
-        if (n.indexOf(q) !== -1 || a.indexOf(q) !== -1) return 4;
-        return -1;
-    }
-
+    // Strictly "starts with" (case-insensitive) on full name or short form, already sorted alphabetically.
     function search(raw) {
-        var q = raw.trim().toLowerCase();
+        var q = raw.replace(/^\s+/, '').toLowerCase();
         if (!q) return [];
-        var seen = {};
-        return UNIVERSITIES.map(function (name, i) { return { name: name, s: score(name, q), i: i }; })
-            .filter(function (r) { if (r.s < 0 || seen[r.name]) return false; seen[r.name] = true; return true; })
-            .sort(function (x, y) { return x.s - y.s || x.i - y.i; })
-            .slice(0, MAX_RESULTS)
-            .map(function (r) { return r.name; });
+        return INDEX.filter(function (item) {
+            return item.keys.some(function (k) { return k && k.indexOf(q) === 0; });
+        }).map(function (item) { return item.display; });
     }
 
     function close() {
@@ -455,6 +554,7 @@
         list.innerHTML = '';
         active = -1;
         if (!current.length) { close(); return; }
+        var frag = document.createDocumentFragment();
         current.forEach(function (name, i) {
             var li = document.createElement('li');
             li.id = 'institution_option_' + i;
@@ -463,15 +563,15 @@
             li.className = 'px-3 py-2 cursor-pointer text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/30';
             li.textContent = name;
             li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(name); });
-            list.appendChild(li);
+            frag.appendChild(li);
         });
+        list.appendChild(frag);
+        list.scrollTop = 0;
         list.hidden = false;
         input.setAttribute('aria-expanded', 'true');
     }
 
-    input.addEventListener('input', function (e) {
-        render();
-    });
+    input.addEventListener('input', render);
 
     input.addEventListener('keydown', function (e) {
         if (list.hidden) {
@@ -481,13 +581,12 @@
         if (e.key === 'ArrowDown') { active = (active + 1) % current.length; highlight(); e.preventDefault(); }
         else if (e.key === 'ArrowUp') { active = (active - 1 + current.length) % current.length; highlight(); e.preventDefault(); }
         else if (e.key === 'Enter') { if (active >= 0) { e.preventDefault(); choose(current[active]); } }
-        else if (e.key === 'Escape') { close(); }
-        else if (e.key === 'Tab') { close(); }
+        else if (e.key === 'Escape' || e.key === 'Tab') { close(); }
     });
 
     input.addEventListener('blur', function () { setTimeout(close, 100); });
     document.addEventListener('click', function (e) {
-        if (!document.getElementById('institution-autocomplete').contains(e.target)) close();
+        if (!wrap.contains(e.target)) close();
     });
 })();
 </script>
