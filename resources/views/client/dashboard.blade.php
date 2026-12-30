@@ -72,6 +72,82 @@
             </div>
         </form>
 
+        @if($user->isStudent())
+            <!-- Verified Agencies Preview -->
+            <section class="space-y-4">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">Verified Agencies</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Top document-verified agencies ranked by live Trust Score.</p>
+                    </div>
+                    <a href="{{ route('agencies.index') }}"
+                        class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors">
+                        View More &rarr;
+                    </a>
+                </div>
+
+                @if($previewAgencies->isEmpty())
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                        No verified agencies are available right now. Check back soon.
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        @foreach($previewAgencies as $agency)
+                            @php
+                                $avgRating = $agency->approved_reviews_avg_rating ? round((float) $agency->approved_reviews_avg_rating, 1) : 0;
+                                $reviewCount = $agency->approved_reviews_count ?? 0;
+                            @endphp
+                            <a href="{{ route('agencies.show', $agency) }}"
+                                class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all flex flex-col justify-between gap-3">
+                                <div class="space-y-3">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <x-avatar :src="$agency->logo_url" :name="$agency->agency_name" size="md" shape="square" />
+                                            <div class="min-w-0">
+                                                <h3 class="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">{{ $agency->agency_name }}</h3>
+                                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ $agency->city ?? 'Bangladesh' }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                            &#10003; Verified &bull; {{ $agency->trust_score }}% Trust
+                                        </span>
+                                        @if($agency->isBmetVerified())
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                                                BMET
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    @if(!empty($agency->services) || !empty($agency->target_countries))
+                                        <div class="flex flex-wrap gap-1.5">
+                                            @foreach(array_slice($agency->services ?? [], 0, 2) as $service)
+                                                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">{{ $service }}</span>
+                                            @endforeach
+                                            @foreach(array_slice($agency->target_countries ?? [], 0, 3) as $country)
+                                                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300">{{ $country }}</span>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                                    <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                                        <x-star-rating :rating="$avgRating" />
+                                        <span class="font-semibold text-slate-800 dark:text-slate-200">{{ number_format($avgRating, 1) }}</span>
+                                        <span>({{ $reviewCount }})</span>
+                                    </div>
+                                    <span class="font-semibold text-emerald-700 dark:text-emerald-400">View &rarr;</span>
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        @endif
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <!-- My Sent Requests -->
             <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
@@ -147,6 +223,80 @@
                 @endif
             </section>
         </div>
+
+        @if($user->isStudent())
+            <!-- Recent Reviews Preview -->
+            <section class="space-y-4">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">Recent Reviews</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Latest client experiences across verified agencies.</p>
+                    </div>
+                    <a href="{{ route('reviews.index') }}"
+                        class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors">
+                        View More &rarr;
+                    </a>
+                </div>
+
+                @if($previewReviews->isEmpty())
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                        No reviews published yet. Visit <a href="{{ route('reviews.index') }}" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">Reviews</a> to check back later.
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        @foreach($previewReviews as $review)
+                            @php
+                                $reviewCountry = $review->country ?: collect($review->agency?->target_countries ?? [])->first();
+                            @endphp
+                            <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <x-avatar :src="$review->client?->avatar_url" :name="$review->client?->full_name ?? 'Verified Seeker'" size="xs" :tone="$review->client?->isWorker() ? 'sky' : 'emerald'" />
+                                            <span class="font-semibold text-xs text-slate-900 dark:text-slate-100 truncate">{{ $review->client?->full_name ?? 'Verified Seeker' }}</span>
+                                        </div>
+                                        @if($review->isEvidenceVerified())
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
+                                                &#10003; Evidence Verified
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                                Unverified
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @if($review->agency)
+                                            <a href="{{ route('agencies.show', $review->agency_id) }}" class="text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400 truncate">
+                                                {{ $review->agency->agency_name }}
+                                            </a>
+                                        @endif
+                                        @if($reviewCountry)
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                                                {{ $reviewCountry }}
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-1.5">
+                                            <x-star-rating :rating="$review->rating" />
+                                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ $review->rating }}/5</span>
+                                        </div>
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                                            {{ $review->created_at?->format('d M Y') }}
+                                        </span>
+                                    </div>
+
+                                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">{{ $review->review_text }}</p>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        @endif
 
         <!-- My Reviews & Scam Reports Activity -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
