@@ -9,13 +9,7 @@
     <div class="space-y-3">
         <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3">
-                @if($agency->logo_url)
-                    <img src="{{ $agency->logo_url }}" alt="{{ $agency->agency_name }}" class="h-12 w-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-                @else
-                    <div class="h-12 w-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold flex items-center justify-center text-lg shrink-0">
-                        {{ mb_strtoupper(mb_substr($agency->agency_name, 0, 2)) }}
-                    </div>
-                @endif
+                <x-avatar :src="$agency->logo_url" :name="$agency->agency_name" size="lg" shape="square" />
                 <div>
                     <h3 class="font-bold text-slate-900 dark:text-slate-100 leading-snug">
                         <a href="{{ route('agencies.show', $agency) }}" class="hover:text-emerald-700 dark:hover:text-emerald-400">{{ $agency->agency_name }}</a>

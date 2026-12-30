@@ -48,6 +48,15 @@
     @stack('styles')
 </head>
 <body class="min-h-screen overflow-x-clip @yield('body-class', 'bg-slate-100 dark:bg-slate-950') flex flex-col justify-center pt-16 pb-10 sm:py-10 px-4 sm:px-6 lg:px-8 antialiased">
+    <div class="fixed top-4 left-4 z-50">
+        <a href="{{ route('home') }}"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-sm transition-colors">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            </svg>
+            <span>Back to Home</span>
+        </a>
+    </div>
     <div class="fixed top-4 right-4 z-50">
         <x-theme-toggle class="bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm" />
     </div>

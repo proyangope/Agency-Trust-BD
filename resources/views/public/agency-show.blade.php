@@ -24,13 +24,7 @@
                 <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <div class="flex items-start gap-4">
-                            @if($agency->logo_url)
-                                <img src="{{ $agency->logo_url }}" alt="{{ $agency->agency_name }}" class="h-16 w-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-                            @else
-                                <div class="h-16 w-16 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold text-2xl flex items-center justify-center shrink-0">
-                                    {{ mb_strtoupper(mb_substr($agency->agency_name, 0, 2)) }}
-                                </div>
-                            @endif
+                            <x-avatar :src="$agency->logo_url" :name="$agency->agency_name" size="xl" shape="square" class="rounded-2xl text-2xl" />
 
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">

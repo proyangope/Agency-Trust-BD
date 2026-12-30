@@ -426,7 +426,7 @@ class AgencyTrustMvpTest extends TestCase
             ->assertDontSee('+8801711223344')
             ->assertDontSee('secret-uk-proof.pdf');
 
-        // Verify unverified review appears on Agency profile and Home, while REJECTED stays hidden
+        // Verify unverified review appears on Agency profile, while Home shows only Evidence Verified reviews and REJECTED stays hidden
         $this->get(route('agencies.show', $horizon))
             ->assertOk()
             ->assertSee('Instant published review shown publicly as unverified.')
@@ -435,7 +435,7 @@ class AgencyTrustMvpTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Instant published review shown publicly as unverified.')
+            ->assertDontSee('Instant published review shown publicly as unverified.')
             ->assertDontSee('Rejected spam review must remain hidden publicly.');
 
         // Admin rejecting hides the review immediately
@@ -463,6 +463,10 @@ class AgencyTrustMvpTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertTrue($toVerify->fresh()->isEvidenceVerified());
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Review pending upgrade to evidence verified status.');
         $this->assertGreaterThanOrEqual($scoreBeforeApprove, $horizon->fresh()->trust_score);
 
         $this->actingAs($student)

@@ -27,7 +27,7 @@ class PublicController extends Controller
             ->get();
 
         $recentReviews = Review::query()
-            ->visiblePublicly()
+            ->approved()
             ->with(['client:user_id,full_name,role,avatar_path', 'agency:agency_id,agency_name,city,logo_path'])
             ->whereHas('agency', fn ($q) => $q->where('status', AgencyStatus::APPROVED))
             ->latest('created_at')

@@ -14,11 +14,12 @@
             <span class="font-medium text-slate-500 dark:text-slate-400">Password strength</span>
             <span data-strength-label class="font-semibold text-slate-400 dark:text-slate-500">Enter a password</span>
         </div>
-        <div class="grid grid-cols-4 gap-1.5" aria-hidden="true">
+        <div class="grid grid-cols-5 gap-1.5" aria-hidden="true">
             <div data-segment="1" class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors duration-200"></div>
             <div data-segment="2" class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors duration-200"></div>
             <div data-segment="3" class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors duration-200"></div>
             <div data-segment="4" class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors duration-200"></div>
+            <div data-segment="5" class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors duration-200"></div>
         </div>
     </div>
 
@@ -57,10 +58,10 @@
             const levels = {
                 0: { text: 'Enter a password', labelClass: 'text-slate-400 dark:text-slate-500', bars: 0, barClass: '' },
                 1: { text: 'Weak', labelClass: 'text-rose-600 dark:text-rose-400', bars: 1, barClass: 'bg-rose-500' },
-                2: { text: 'Weak', labelClass: 'text-rose-600 dark:text-rose-400', bars: 1, barClass: 'bg-rose-500' },
-                3: { text: 'Fair', labelClass: 'text-amber-600 dark:text-amber-400', bars: 2, barClass: 'bg-amber-500' },
-                4: { text: 'Good', labelClass: 'text-sky-600 dark:text-sky-400', bars: 3, barClass: 'bg-sky-500' },
-                5: { text: 'Strong', labelClass: 'text-emerald-600 dark:text-emerald-400', bars: 4, barClass: 'bg-emerald-500' },
+                2: { text: 'Weak', labelClass: 'text-rose-600 dark:text-rose-400', bars: 2, barClass: 'bg-rose-500' },
+                3: { text: 'Fair', labelClass: 'text-amber-600 dark:text-amber-400', bars: 3, barClass: 'bg-amber-500' },
+                4: { text: 'Good', labelClass: 'text-sky-600 dark:text-sky-400', bars: 4, barClass: 'bg-sky-500' },
+                5: { text: 'Strong', labelClass: 'text-emerald-600 dark:text-emerald-400', bars: 5, barClass: 'bg-emerald-500' },
             };
 
             const inactiveBar = 'h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors duration-200';
