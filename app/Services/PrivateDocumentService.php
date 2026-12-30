@@ -43,7 +43,7 @@ class PrivateDocumentService
 
     public function streamPrivateDocument(string $relativePath, string $downloadName = 'document'): Response
     {
-        abort_unless(str_starts_with($relativePath, 'private/'), 403, 'Invalid private document path.');
+        $this->assertSafePrivatePath($relativePath);
 
         $disk = Storage::disk(self::PRIVATE_DISK);
         abort_unless($disk->exists($relativePath), 404, 'Document file not found in private storage.');
@@ -75,7 +75,7 @@ class PrivateDocumentService
      */
     public function previewPayload(string $relativePath, string $downloadName = 'document'): array
     {
-        abort_unless(str_starts_with($relativePath, 'private/'), 403, 'Invalid private document path.');
+        $this->assertSafePrivatePath($relativePath);
 
         $disk = Storage::disk(self::PRIVATE_DISK);
         abort_unless($disk->exists($relativePath), 404, 'Document file not found in private storage.');
@@ -93,5 +93,15 @@ class PrivateDocumentService
             'mime_type' => $mimeType,
             'data_base64' => base64_encode($contents),
         ];
+    }
+
+    private function assertSafePrivatePath(string $relativePath): void
+    {
+        $isSafe = str_starts_with($relativePath, 'private/')
+            && ! str_contains($relativePath, '..')
+            && ! str_contains($relativePath, '\\')
+            && ! str_contains($relativePath, "\0");
+
+        abort_unless($isSafe, 403, 'Invalid private document path.');
     }
 }

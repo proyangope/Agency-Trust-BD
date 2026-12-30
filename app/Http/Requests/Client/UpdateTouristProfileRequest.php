@@ -20,7 +20,7 @@ class UpdateTouristProfileRequest extends FormRequest
     {
         return [
             'full_name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:25'],
+            'phone' => ['required', 'string', 'max:25', Rule::unique('users', 'phone')->ignore($this->user()?->user_id, 'user_id')],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'preferred_country' => ['required', 'string', Rule::in(AgencyOptions::countries())],
             'travel_month' => ['required', 'string', 'max:60'],

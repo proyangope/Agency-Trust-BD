@@ -53,13 +53,19 @@ Route::middleware('guest')->group(function (): void {
         ->name('login.store');
 
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
-    Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store');
+    Route::post('/register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:register')
+        ->name('register.store');
 
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:password-email')
+        ->name('password.email');
 
     Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
-    Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.store');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:password-reset')
+        ->name('password.store');
 
     // Private Admin Login Route (No Public Admin Sign-Up)
     Route::get('/admin/login', [AdminSessionController::class, 'create'])->name('admin.login');
@@ -94,13 +100,13 @@ Route::middleware(['auth', 'ensure.email.verified', 'role:STUDENT,WORKER,TOURIST
     Route::put('/profile', [ClientProfileController::class, 'update'])->name('client.profile.update');
 
     Route::get('/my-requests', [ConsultationController::class, 'index'])->name('client.requests.index');
-    Route::post('/agencies/{agency}/consult', [ConsultationController::class, 'store'])->name('client.consult.store');
+    Route::post('/agencies/{agency}/consult', [ConsultationController::class, 'store'])->whereNumber('agency')->name('client.consult.store');
 
     Route::get('/saved', [BookmarkController::class, 'index'])->name('client.saved.index');
-    Route::post('/agencies/{agency}/bookmark', [BookmarkController::class, 'toggle'])->name('client.bookmark.toggle');
+    Route::post('/agencies/{agency}/bookmark', [BookmarkController::class, 'toggle'])->whereNumber('agency')->name('client.bookmark.toggle');
 
-    Route::post('/agencies/{agency}/reviews', [ClientReviewController::class, 'store'])->name('client.reviews.store');
-    Route::post('/agencies/{agency}/scam-reports', [ClientScamReportController::class, 'store'])->name('client.reports.store');
+    Route::post('/agencies/{agency}/reviews', [ClientReviewController::class, 'store'])->whereNumber('agency')->name('client.reviews.store');
+    Route::post('/agencies/{agency}/scam-reports', [ClientScamReportController::class, 'store'])->whereNumber('agency')->name('client.reports.store');
 });
 
 /*

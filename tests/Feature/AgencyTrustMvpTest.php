@@ -1066,4 +1066,193 @@ class AgencyTrustMvpTest extends TestCase
             'password' => 'WrongPass123!',
         ])->assertStatus(429);
     }
+
+    public function test_security_audit_hardening_protections(): void
+    {
+        Storage::fake('local');
+        $this->seed(DatabaseSeeder::class);
+
+        $admin = User::where('role', UserRole::ADMIN)->firstOrFail();
+        $student = User::where('role', UserRole::STUDENT)->firstOrFail();
+        $worker = User::where('role', UserRole::WORKER)->firstOrFail();
+        $tourist = User::factory()->create([
+            'role' => UserRole::TOURIST,
+            'email_verified_at' => now(),
+            'phone' => '01755552222',
+        ]);
+
+        $approvedAgencies = Agency::where('status', AgencyStatus::APPROVED)->orderBy('agency_id')->get();
+        $agencyA = $approvedAgencies[0];
+        $agencyB = $approvedAgencies[1];
+        $agencyOwnerA = $agencyA->user;
+        $agencyOwnerB = $agencyB->user;
+        $pendingAgency = Agency::where('status', AgencyStatus::PENDING)->firstOrFail();
+
+        $existingReview = Review::where('agency_id', $agencyA->agency_id)
+            ->where('status', ReviewStatus::APPROVED)
+            ->firstOrFail();
+
+        // 1. Admin Gatekeeper: guests redirect to /admin/login; all non-admin roles receive 403
+        $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.audit-log.index'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.verifications.index'))->assertRedirect(route('admin.login'));
+
+        foreach ([$student, $worker, $tourist, $agencyOwnerA] as $nonAdmin) {
+            $this->actingAs($nonAdmin)->get(route('admin.dashboard'))->assertForbidden();
+            $this->actingAs($nonAdmin)->get(route('admin.audit-log.index'))->assertForbidden();
+            $this->actingAs($nonAdmin)->post(route('admin.reviews.approve', $existingReview), ['admin_note' => 'Bypass'])->assertForbidden();
+            $this->actingAs($nonAdmin)->post(route('admin.verifications.approve', $pendingAgency), ['verify_base_docs' => 1])->assertForbidden();
+        }
+
+        // 2. Review mass-assignment prevention (cannot self-approve)
+        $freshReviewer = User::factory()->create([
+            'role' => UserRole::STUDENT,
+            'email_verified_at' => now(),
+            'phone' => '01755551111',
+        ]);
+        $proof = UploadedFile::fake()->create('proof.pdf', 80, 'application/pdf');
+
+        $this->actingAs($freshReviewer)
+            ->post(route('client.reviews.store', $agencyA), [
+                'country' => 'UK',
+                'rating' => 5,
+                'review_text' => 'Testing that injected status and moderator fields are ignored completely.',
+                'proof_doc' => $proof,
+                'status' => 'APPROVED',
+                'moderated_by' => $admin->user_id,
+                'is_verified' => 1,
+                'evidence_verified' => 1,
+            ])
+            ->assertRedirect(route('agencies.show', $agencyA));
+
+        $createdReview = Review::where('client_user_id', $freshReviewer->user_id)
+            ->where('agency_id', $agencyA->agency_id)
+            ->firstOrFail();
+        $this->assertSame(ReviewStatus::PENDING, $createdReview->status);
+        $this->assertNull($createdReview->moderated_by);
+
+        // 3. Duplicate active review blocked + Trust Score counts distinct verified reviewers only
+        $reviewCountBefore = Review::where('client_user_id', $freshReviewer->user_id)
+            ->where('agency_id', $agencyA->agency_id)
+            ->count();
+
+        $this->actingAs($freshReviewer)
+            ->post(route('client.reviews.store', $agencyA), [
+                'country' => 'UK',
+                'rating' => 5,
+                'review_text' => 'Duplicate active review attempt should be blocked cleanly.',
+                'proof_doc' => UploadedFile::fake()->create('proof2.pdf', 80, 'application/pdf'),
+            ])
+            ->assertRedirect(route('agencies.show', $agencyA))
+            ->assertSessionHas('warning');
+
+        $this->assertSame(
+            $reviewCountBefore,
+            Review::where('client_user_id', $freshReviewer->user_id)->where('agency_id', $agencyA->agency_id)->count()
+        );
+
+        $isolatedAgency = Agency::factory()->create([
+            'status' => AgencyStatus::APPROVED,
+            'base_docs_verified' => true,
+            'regulatory_verified' => false,
+            'penalty_deduction' => 0,
+            'trust_score' => 50,
+        ]);
+        Review::factory()->approved()->count(2)->create([
+            'client_user_id' => $freshReviewer->user_id,
+            'agency_id' => $isolatedAgency->agency_id,
+            'rating' => 5,
+        ]);
+        $breakdown = app(\App\Services\TrustScoreService::class)->breakdown($isolatedAgency);
+        $this->assertSame(5, $breakdown['positive_reviews']);
+        $this->assertSame(55, $breakdown['total']);
+
+        // 4. Trust Score & verification mass-assignment prevention on agency profile update
+        $this->actingAs($agencyOwnerA)
+            ->put(route('agency.profile.update'), [
+                'agency_name' => $agencyA->agency_name,
+                'city' => $agencyA->city ?? 'Dhaka',
+                'office_address' => $agencyA->office_address ?? 'Gulshan, Dhaka',
+                'whatsapp_no' => $agencyA->whatsapp_no ?? '01700000000',
+                'phone_no' => $agencyA->phone_no ?? '01700000000',
+                'services' => $agencyA->services ?? ['Study Abroad'],
+                'target_countries' => $agencyA->target_countries ?? ['UK'],
+                'trust_score' => 100,
+                'base_docs_verified' => 1,
+                'regulatory_verified' => 1,
+                'penalty_deduction' => 0,
+                'status' => 'APPROVED',
+            ]);
+        $pendingOwner = $pendingAgency->user;
+        $this->actingAs($pendingOwner)
+            ->put(route('agency.profile.update'), [
+                'agency_name' => $pendingAgency->agency_name,
+                'city' => $pendingAgency->city ?? 'Dhaka',
+                'office_address' => $pendingAgency->office_address ?? 'Banani, Dhaka',
+                'whatsapp_no' => $pendingAgency->whatsapp_no ?? '01711111111',
+                'phone_no' => $pendingAgency->phone_no ?? '01711111111',
+                'services' => ['Study Abroad'],
+                'target_countries' => ['UK'],
+                'trust_score' => 100,
+                'base_docs_verified' => 1,
+                'regulatory_verified' => 1,
+                'penalty_deduction' => 0,
+                'status' => 'APPROVED',
+            ]);
+        $pendingAgency->refresh();
+        $this->assertSame(AgencyStatus::PENDING, $pendingAgency->status);
+        $this->assertSame(0, $pendingAgency->trust_score);
+        $this->assertFalse($pendingAgency->base_docs_verified);
+
+        // 5. IDOR & unpublished agency protections
+        $leadForA = ConsultationLead::create([
+            'client_user_id' => $freshReviewer->user_id,
+            'agency_id' => $agencyA->agency_id,
+            'client_type' => UserRole::STUDENT,
+            'status' => LeadStatus::NEW,
+            'profile_snapshot' => ['type' => 'STUDENT'],
+        ]);
+
+        $this->actingAs($agencyOwnerB)->get(route('agency.leads.show', $leadForA))->assertForbidden();
+        $this->actingAs($agencyOwnerB)->patch(route('agency.leads.status', $leadForA), ['status' => 'CONTACTED'])->assertForbidden();
+
+        $unrepliedReview = Review::factory()->approved()->create([
+            'client_user_id' => $worker->user_id,
+            'agency_id' => $agencyA->agency_id,
+            'agency_reply' => null,
+        ]);
+        $this->actingAs($agencyOwnerB)
+            ->post(route('agency.reviews.reply', $unrepliedReview), ['agency_reply' => 'Unauthorized cross-agency reply.'])
+            ->assertForbidden();
+
+        // Client cannot probe/report unpublished PENDING agency by ID
+        $this->actingAs($student)
+            ->post(route('client.reports.store', $pendingAgency), [
+                'reason' => 'Attempting to submit a report against an unpublished pending agency.',
+            ])
+            ->assertNotFound();
+
+        // Client cannot spoof another user's phone number on profile update
+        $this->actingAs($student)
+            ->put(route('client.profile.update'), [
+                'full_name' => $student->full_name,
+                'phone' => $worker->phone,
+                'target_country' => 'UK',
+                'expected_intake' => 'Fall 2027',
+                'budget' => 2500000,
+                'intended_major' => 'CSE',
+                'funding_interest' => 'Self-Funded',
+                'latest_degree' => "Bachelor's",
+                'institution_name' => 'University of Dhaka (DU)',
+                'ssc_gpa' => 5.00,
+                'hsc_gpa' => 5.00,
+                'english_test_type' => 'IELTS',
+                'moi_status' => 'Have MOI',
+                'study_gap' => 'No Gap',
+                'current_occupation' => 'Student',
+                'passport_status' => 'Have Passport',
+                'current_city' => 'Dhaka',
+            ])
+            ->assertSessionHasErrors('phone');
+    }
 }

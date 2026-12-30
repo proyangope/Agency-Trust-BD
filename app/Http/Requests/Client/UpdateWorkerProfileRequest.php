@@ -22,7 +22,7 @@ class UpdateWorkerProfileRequest extends FormRequest
     {
         return [
             'full_name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:25'],
+            'phone' => ['required', 'string', 'max:25', Rule::unique('users', 'phone')->ignore($this->user()?->user_id, 'user_id')],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'preferred_country' => ['required', 'string', Rule::in(AgencyOptions::countries())],
             'job_skill' => ['required', 'string', Rule::in(AgencyOptions::jobSkills())],

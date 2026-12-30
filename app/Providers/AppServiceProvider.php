@@ -53,5 +53,20 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('otp-resend', function (Request $request): Limit {
             return Limit::perMinute(6)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
         });
+
+        RateLimiter::for('register', function (Request $request): Limit {
+            return Limit::perMinute(10)->by((string) $request->ip());
+        });
+
+        RateLimiter::for('password-email', function (Request $request): array {
+            return [
+                Limit::perMinute(5)->by($request->ip() . '|' . strtolower((string) $request->input('email', ''))),
+                Limit::perMinute(10)->by((string) $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('password-reset', function (Request $request): Limit {
+            return Limit::perMinute(10)->by((string) $request->ip());
+        });
     }
 }

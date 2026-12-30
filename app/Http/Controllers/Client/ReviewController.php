@@ -18,6 +18,18 @@ class ReviewController extends Controller
         PrivateDocumentService $documentService
     ): RedirectResponse {
         abort_unless($agency->isApproved(), 404);
+        abort_if($agency->user_id === $request->user()->user_id, 403, 'You cannot review your own agency.');
+
+        $alreadyReviewed = Review::query()
+            ->where('client_user_id', $request->user()->user_id)
+            ->where('agency_id', $agency->agency_id)
+            ->whereIn('status', [ReviewStatus::PENDING, ReviewStatus::APPROVED])
+            ->exists();
+
+        if ($alreadyReviewed) {
+            return redirect()->route('agencies.show', $agency)
+                ->with('warning', 'You have already submitted a review for this agency.');
+        }
 
         $validated = $request->validated();
         $proofPath = $documentService->storePrivate($request->file('proof_doc'), 'review-proofs');

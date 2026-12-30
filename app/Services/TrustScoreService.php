@@ -34,7 +34,8 @@ class TrustScoreService
         $positiveReviewCount = $agency->reviews()
             ->where('status', ReviewStatus::APPROVED)
             ->where('rating', '>=', 4)
-            ->count();
+            ->distinct('client_user_id')
+            ->count('client_user_id');
         $positiveReviews = min(20, $positiveReviewCount * 5);
 
         $totalLeads = $agency->leads()->count();

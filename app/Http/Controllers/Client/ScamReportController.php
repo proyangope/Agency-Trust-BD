@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\AgencyStatus;
 use App\Enums\ScamReportStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\StoreScamReportRequest;
@@ -17,6 +18,9 @@ class ScamReportController extends Controller
         Agency $agency,
         PrivateDocumentService $documentService
     ): RedirectResponse {
+        abort_unless(in_array($agency->status, [AgencyStatus::APPROVED, AgencyStatus::SUSPENDED], true), 404);
+        abort_if($agency->user_id === $request->user()->user_id, 403, 'You cannot report your own agency.');
+
         $validated = $request->validated();
 
         $evidencePath = $request->hasFile('evidence_doc')

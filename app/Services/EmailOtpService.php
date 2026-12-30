@@ -121,55 +121,65 @@ class EmailOtpService
      */
     public function verifyPendingRegistration(PendingRegistration $pending, string $code): array
     {
-        if ($pending->isExpired()) {
-            $pending->delete();
+        $result = DB::transaction(function () use ($pending, $code): array {
+            $locked = PendingRegistration::query()
+                ->whereKey($pending->id)
+                ->lockForUpdate()
+                ->first();
 
-            return ['status' => 'expired', 'attempts_left' => 0, 'user' => null, 'message' => null];
-        }
+            if (! $locked || $locked->isExpired()) {
+                $locked?->delete();
 
-        if (! Hash::check($code, $pending->otp_hash)) {
-            $pending->increment('attempts');
-            $attempts = (int) $pending->fresh()->attempts;
-
-            if ($attempts >= self::MAX_ATTEMPTS) {
-                $pending->delete();
-
-                return ['status' => 'locked', 'attempts_left' => 0, 'user' => null, 'message' => null];
+                return ['status' => 'expired', 'attempts_left' => 0, 'user' => null, 'message' => null];
             }
 
-            return [
-                'status' => 'invalid',
-                'attempts_left' => max(0, self::MAX_ATTEMPTS - $attempts),
-                'user' => null,
-                'message' => null,
-            ];
-        }
+            if (! Hash::check($code, $locked->otp_hash)) {
+                $locked->increment('attempts');
+                $attempts = (int) $locked->attempts;
 
-        $conflictMessage = null;
+                if ($attempts >= self::MAX_ATTEMPTS) {
+                    $locked->delete();
 
-        /** @var User|null $createdUser */
-        $createdUser = DB::transaction(function () use ($pending, &$conflictMessage): ?User {
-            if (User::where('email', $pending->email)->exists()) {
-                $conflictMessage = 'This email address has already been verified by another account. Please register again or sign in.';
-                $pending->delete();
+                    return ['status' => 'locked', 'attempts_left' => 0, 'user' => null, 'message' => null];
+                }
 
-                return null;
+                return [
+                    'status' => 'invalid',
+                    'attempts_left' => max(0, self::MAX_ATTEMPTS - $attempts),
+                    'user' => null,
+                    'message' => null,
+                ];
             }
 
-            if (filled($pending->phone) && User::where('phone', $pending->phone)->exists()) {
-                $conflictMessage = 'This mobile number has already been verified by another account. Please register with another number or sign in.';
-                $pending->delete();
+            if (User::where('email', $locked->email)->exists()) {
+                $locked->delete();
 
-                return null;
+                return [
+                    'status' => 'conflict',
+                    'attempts_left' => 0,
+                    'user' => null,
+                    'message' => 'This email address has already been verified by another account. Please register again or sign in.',
+                ];
             }
 
-            $payload = $pending->payload ?? [];
+            if (filled($locked->phone) && User::where('phone', $locked->phone)->exists()) {
+                $locked->delete();
+
+                return [
+                    'status' => 'conflict',
+                    'attempts_left' => 0,
+                    'user' => null,
+                    'message' => 'This mobile number has already been verified by another account. Please register with another number or sign in.',
+                ];
+            }
+
+            $payload = $locked->payload ?? [];
             $role = UserRole::from((string) ($payload['role'] ?? UserRole::STUDENT->value));
 
             $user = User::create([
                 'full_name' => (string) $payload['full_name'],
-                'email' => $pending->email,
-                'phone' => $pending->phone,
+                'email' => $locked->email,
+                'phone' => $locked->phone,
                 'password_hash' => (string) $payload['password_hash'],
                 'role' => $role,
             ]);
@@ -186,35 +196,28 @@ class EmailOtpService
                 Agency::create([
                     'user_id' => $user->user_id,
                     'agency_name' => (string) ($payload['agency_name'] ?? $payload['full_name']),
-                    'whatsapp_no' => $pending->phone,
-                    'phone_no' => $pending->phone,
+                    'whatsapp_no' => $locked->phone,
+                    'phone_no' => $locked->phone,
                     'status' => AgencyStatus::PENDING,
                     'trust_score' => 0,
                 ]);
             }
 
-            $pending->delete();
+            $locked->delete();
 
-            return $user;
+            return [
+                'status' => 'verified',
+                'attempts_left' => 0,
+                'user' => $user,
+                'message' => null,
+            ];
         });
 
-        if (! $createdUser) {
-            return [
-                'status' => 'conflict',
-                'attempts_left' => 0,
-                'user' => null,
-                'message' => $conflictMessage ?? 'Unable to complete registration. Please register again.',
-            ];
+        if ($result['status'] === 'verified' && $result['user']) {
+            event(new Registered($result['user']));
         }
 
-        event(new Registered($createdUser));
-
-        return [
-            'status' => 'verified',
-            'attempts_left' => 0,
-            'user' => $createdUser,
-            'message' => null,
-        ];
+        return $result;
     }
 
     public function pendingCooldownRemainingSeconds(PendingRegistration $pending): int
@@ -258,42 +261,43 @@ class EmailOtpService
      */
     public function verifyCode(User $user, string $code): array
     {
-        $otp = EmailVerificationOtp::where('user_id', $user->user_id)
-            ->latest('id')
-            ->first();
+        return DB::transaction(function () use ($user, $code): array {
+            $otp = EmailVerificationOtp::where('user_id', $user->user_id)
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
 
-        if (! $otp) {
-            return ['status' => 'missing', 'attempts_left' => 0];
-        }
-
-        if ($otp->isExpired()) {
-            EmailVerificationOtp::where('user_id', $user->user_id)->delete();
-
-            return ['status' => 'expired', 'attempts_left' => 0];
-        }
-
-        if (! Hash::check($code, $otp->otp_hash)) {
-            $otp->increment('attempts');
-            $attempts = (int) $otp->fresh()->attempts;
-
-            if ($attempts >= self::MAX_ATTEMPTS) {
-                EmailVerificationOtp::where('user_id', $user->user_id)->delete();
-
-                return ['status' => 'locked', 'attempts_left' => 0];
+            if (! $otp) {
+                return ['status' => 'missing', 'attempts_left' => 0];
             }
 
-            return [
-                'status' => 'invalid',
-                'attempts_left' => max(0, self::MAX_ATTEMPTS - $attempts),
-            ];
-        }
+            if ($otp->isExpired()) {
+                EmailVerificationOtp::where('user_id', $user->user_id)->delete();
 
-        DB::transaction(function () use ($user): void {
+                return ['status' => 'expired', 'attempts_left' => 0];
+            }
+
+            if (! Hash::check($code, $otp->otp_hash)) {
+                $otp->increment('attempts');
+                $attempts = (int) $otp->attempts;
+
+                if ($attempts >= self::MAX_ATTEMPTS) {
+                    EmailVerificationOtp::where('user_id', $user->user_id)->delete();
+
+                    return ['status' => 'locked', 'attempts_left' => 0];
+                }
+
+                return [
+                    'status' => 'invalid',
+                    'attempts_left' => max(0, self::MAX_ATTEMPTS - $attempts),
+                ];
+            }
+
             $user->forceFill(['email_verified_at' => now()])->save();
             EmailVerificationOtp::where('user_id', $user->user_id)->delete();
-        });
 
-        return ['status' => 'verified', 'attempts_left' => 0];
+            return ['status' => 'verified', 'attempts_left' => 0];
+        });
     }
 
     public function cooldownRemainingSeconds(User $user): int
