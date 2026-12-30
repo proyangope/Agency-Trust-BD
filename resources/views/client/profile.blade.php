@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'My Profile â€” AgencyTrust BD')
+@section('title', 'My Profile — AgencyTrust BD')
 
 @section('content')
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -18,7 +18,7 @@
                         @endif
                     </h1>
                     <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                        Text &amp; numeric details onlyâ€”no passport, transcript, or NID file uploads are required on your profile.
+                        Text &amp; numeric details only—no passport, transcript, or NID file uploads are required on your profile.
                     </p>
                 </div>
             </div>
@@ -58,7 +58,7 @@
                         </div>
                         <div class="flex-1">
                             <label for="avatar" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                                Profile Photo (Optional â€” JPG/PNG/WEBP, max 2MB)
+                                Profile Photo (Optional — JPG/PNG/WEBP, max 2MB)
                             </label>
                             <input id="avatar" type="file" name="avatar" accept="image/jpeg,image/png,image/webp"
                                 data-file-preview data-preview-slot="#client-avatar-preview-slot" data-preview-size="h-12 w-12" data-preview-shape="circle"
@@ -145,11 +145,20 @@
                         </div>
                         <div class="relative" id="institution-autocomplete">
                             <label for="institution_name_input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Institution Name *</label>
-                            <input type="text" id="institution_name_input" name="institution_name" value="{{ old('institution_name', $studentProfile->institution_name) }}" required
-                                autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="institution_suggestions"
-                                class="w-full rounded-xl border-slate-300 text-sm">
+                            <div class="relative">
+                                <input type="text" id="institution_name_input" name="institution_name" value="{{ old('institution_name', $studentProfile->institution_name) }}" required
+                                    placeholder="Search or type university (e.g., DU, NSU, BUET)" spellcheck="false"
+                                    autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="institution_suggestions"
+                                    class="w-full rounded-xl border-slate-300 pr-9 text-sm">
+                                <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400 dark:text-slate-500" aria-hidden="true">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </span>
+                            </div>
                             <ul id="institution_suggestions" role="listbox" hidden
-                                class="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 text-sm"></ul>
+                                style="max-height:15rem;z-index:40;"
+                                class="absolute z-40 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 text-sm"></ul>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">SSC GPA (out of 5.00) *</label>
@@ -534,9 +543,10 @@
     var current = [];
 
     // Strictly "starts with" (case-insensitive) on full name or short form, already sorted alphabetically.
+    // When empty, return the full sorted list so focusing/clicking shows all options.
     function search(raw) {
         var q = raw.replace(/^\s+/, '').toLowerCase();
-        if (!q) return [];
+        if (!q) return UNIVERSITIES.slice();
         return INDEX.filter(function (item) {
             return item.keys.some(function (k) { return k && k.indexOf(q) === 0; });
         }).map(function (item) { return item.display; });
@@ -583,7 +593,7 @@
             li.setAttribute('aria-selected', 'false');
             li.className = 'px-3 py-2 cursor-pointer text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/30';
             li.textContent = name;
-            li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(name); });
+            li.addEventListener('pointerdown', function (e) { e.preventDefault(); choose(name); });
             frag.appendChild(li);
         });
         list.appendChild(frag);
@@ -593,10 +603,14 @@
     }
 
     input.addEventListener('input', render);
+    input.addEventListener('focus', render);
+    input.addEventListener('click', function () {
+        if (list.hidden) render();
+    });
 
     input.addEventListener('keydown', function (e) {
         if (list.hidden) {
-            if (e.key === 'ArrowDown' && input.value.trim()) { render(); e.preventDefault(); }
+            if (e.key === 'ArrowDown') { render(); e.preventDefault(); }
             return;
         }
         if (e.key === 'ArrowDown') { active = (active + 1) % current.length; highlight(); e.preventDefault(); }
@@ -605,7 +619,7 @@
         else if (e.key === 'Escape' || e.key === 'Tab') { close(); }
     });
 
-    input.addEventListener('blur', function () { setTimeout(close, 100); });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
     document.addEventListener('click', function (e) {
         if (!wrap.contains(e.target)) close();
     });
