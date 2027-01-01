@@ -4,6 +4,7 @@
 @section('subtitle', 'Enter your email to receive a password reset link')
 
 @section('content')
+    <h1 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">Reset Your Password</h1>
     <form method="POST" action="{{ route('password.email') }}" class="space-y-4">
         @csrf
 

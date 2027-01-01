@@ -4,6 +4,7 @@
 @section('subtitle', 'Sign in as a Student, Migrant Worker, or Agency')
 
 @section('content')
+    <h1 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">Sign In to Your Account</h1>
     <form method="POST" action="{{ route('login.store') }}" class="space-y-4">
         @csrf
 

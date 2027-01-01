@@ -122,10 +122,11 @@ class Agency extends Model
     {
         return $query
             ->when($filters['search'] ?? null, function (Builder $q, string $search) {
-                $q->where(function (Builder $sub) use ($search) {
-                    $sub->where('agency_name', 'like', "%{$search}%")
-                        ->orWhere('city', 'like', "%{$search}%")
-                        ->orWhere('bmet_rl_no', 'like', "%{$search}%");
+                $escaped = addcslashes($search, '%_\\');
+                $q->where(function (Builder $sub) use ($escaped) {
+                    $sub->where('agency_name', 'like', "%{$escaped}%")
+                        ->orWhere('city', 'like', "%{$escaped}%")
+                        ->orWhere('bmet_rl_no', 'like', "%{$escaped}%");
                 });
             })
             ->when($filters['country'] ?? null, function (Builder $q, string $country) {

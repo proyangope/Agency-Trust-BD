@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
-        $pageTitle = trim($__env->yieldContent('title', 'AgencyTrust BD — Verified Overseas Education & Migration Directory'));
-        $pageDesc = trim($__env->yieldContent('meta_description', 'Find document-verified study abroad, BMET work permit, and tourist visa agencies in Bangladesh. Compare live Trust Scores, read reviews, and request free 1-click consultations.'));
+        $pageTitle = html_entity_decode(trim($__env->yieldContent('title', 'AgencyTrust BD — Verified Overseas Education & Migration Directory')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $pageDesc = html_entity_decode(trim($__env->yieldContent('meta_description', 'Find document-verified study abroad, BMET work permit, and tourist visa agencies in Bangladesh. Compare live Trust Scores, read reviews, and request free 1-click consultations.')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     @endphp
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDesc }}">

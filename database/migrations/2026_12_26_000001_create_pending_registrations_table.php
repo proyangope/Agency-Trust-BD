@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -27,12 +26,6 @@ return new class extends Migration
                 $table->timestamps();
             });
         }
-
-        // Clean up only any leftover unverified test record for sourav0810@gmail.com; never touch verified accounts.
-        DB::table('users')
-            ->where('email', 'sourav0810@gmail.com')
-            ->whereNull('email_verified_at')
-            ->delete();
     }
 
     public function down(): void

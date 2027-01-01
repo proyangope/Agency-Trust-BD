@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
-        $pageTitle = trim($__env->yieldContent('title', 'Sign In — AgencyTrust BD'));
-        $pageDesc = trim($__env->yieldContent('meta_description', 'Sign in or create a free AgencyTrust BD account to connect with document-verified study abroad, BMET work permit, and tourist visa agencies in Bangladesh.'));
+        $pageTitle = html_entity_decode(trim($__env->yieldContent('title', 'Sign In — AgencyTrust BD')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $pageDesc = html_entity_decode(trim($__env->yieldContent('meta_description', 'Sign in or create a free AgencyTrust BD account to connect with document-verified study abroad, BMET work permit, and tourist visa agencies in Bangladesh.')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     @endphp
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDesc }}">
@@ -47,7 +47,7 @@
     <x-motion-styles />
     @stack('styles')
 </head>
-<body class="min-h-screen overflow-x-clip @yield('body-class', 'bg-slate-100 dark:bg-slate-950') flex flex-col justify-center pt-16 pb-10 sm:py-10 px-4 sm:px-6 lg:px-8 antialiased">
+<body class="min-h-screen overflow-x-clip @yield('body-class', 'bg-slate-100 dark:bg-slate-950') text-slate-900 dark:text-slate-100 flex flex-col justify-center pt-16 pb-10 sm:py-10 px-4 sm:px-6 lg:px-8 antialiased">
     <div class="fixed top-4 left-4 z-50">
         <a href="{{ route('home') }}"
             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-sm transition-colors">

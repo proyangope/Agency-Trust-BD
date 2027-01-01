@@ -10,6 +10,7 @@
 @section('subtitle', 'Private Admin Control Portal • Invite-Only Access')
 
 @section('content')
+    <h1 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-3">Admin Gatekeeper Sign In</h1>
     <div class="mb-4 rounded-xl bg-slate-900 dark:bg-slate-950 border border-slate-800 text-slate-100 p-3.5 text-xs flex items-center justify-between">
         <span>Restricted Gatekeeper Access</span>
         <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">No Public Sign-Up</span>

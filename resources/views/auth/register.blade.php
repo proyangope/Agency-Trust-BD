@@ -4,6 +4,7 @@
 @section('subtitle', 'Choose your role: Student, Migrant Worker, Tourist, or Agency')
 
 @section('content')
+    <h1 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">Create Your Free Account</h1>
     <form method="POST" action="{{ route('register.store') }}" class="space-y-4" x-data="{ role: '{{ old('role', 'STUDENT') }}' }">
         @csrf
 

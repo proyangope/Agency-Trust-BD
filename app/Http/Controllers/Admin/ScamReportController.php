@@ -71,23 +71,29 @@ class ScamReportController extends Controller
 
             if ($action === 'DEDUCT_SCORE') {
                 $deduction = (int) ($validated['deduction_amount'] ?? 20);
-                $agency->update([
-                    'penalty_deduction' => min(100, $agency->penalty_deduction + $deduction),
-                ]);
+                if ($agency) {
+                    $agency->update([
+                        'penalty_deduction' => min(100, $agency->penalty_deduction + $deduction),
+                    ]);
+                }
                 $reportStatus = ScamReportStatus::ACTION_TAKEN;
             } elseif ($action === 'SUSPEND') {
-                $agency->update([
-                    'status' => AgencyStatus::SUSPENDED,
-                    'penalty_deduction' => min(100, $agency->penalty_deduction + 20),
-                    'rejection_reason' => $validated['admin_note'],
-                ]);
+                if ($agency) {
+                    $agency->update([
+                        'status' => AgencyStatus::SUSPENDED,
+                        'penalty_deduction' => min(100, $agency->penalty_deduction + 20),
+                        'rejection_reason' => $validated['admin_note'],
+                    ]);
+                }
                 $reportStatus = ScamReportStatus::ACTION_TAKEN;
             } elseif ($action === 'BLACKLIST') {
-                $agency->update([
-                    'status' => AgencyStatus::BLACKLISTED,
-                    'penalty_deduction' => 100,
-                    'rejection_reason' => $validated['admin_note'],
-                ]);
+                if ($agency) {
+                    $agency->update([
+                        'status' => AgencyStatus::BLACKLISTED,
+                        'penalty_deduction' => 100,
+                        'rejection_reason' => $validated['admin_note'],
+                    ]);
+                }
                 $reportStatus = ScamReportStatus::ACTION_TAKEN;
             } else {
                 $reportStatus = ScamReportStatus::DISMISSED;

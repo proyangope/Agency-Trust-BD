@@ -56,16 +56,6 @@
         const modalBody = document.createElement('div');
         modalBody.className = 'p-4 bg-slate-100 dark:bg-slate-950 flex items-center justify-center overflow-auto flex-1';
 
-        const modalImg = document.createElement('img');
-        modalImg.alt = 'Full-size file preview';
-        modalImg.className = 'hidden max-h-[75vh] max-w-full w-auto h-auto rounded-xl object-contain shadow-sm';
-
-        const modalFrame = document.createElement('iframe');
-        modalFrame.title = 'PDF document preview';
-        modalFrame.className = 'hidden w-full h-[75vh] rounded-xl border border-slate-200 dark:border-slate-800 bg-white';
-
-        modalBody.appendChild(modalImg);
-        modalBody.appendChild(modalFrame);
         modalCard.appendChild(modalHeader);
         modalCard.appendChild(modalBody);
         modal.appendChild(modalCard);
@@ -75,10 +65,7 @@
             if (modal.classList.contains('hidden')) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-            modalImg.classList.add('hidden');
-            modalImg.removeAttribute('src');
-            modalFrame.classList.add('hidden');
-            modalFrame.removeAttribute('src');
+            modalBody.replaceChildren();
             if (modalTrigger && typeof modalTrigger.focus === 'function') {
                 modalTrigger.focus();
             }
@@ -89,17 +76,20 @@
             modalTrigger = triggerEl || document.activeElement;
             modalTitle.textContent = name || 'File Preview';
             modalSubtitle.textContent = meta || '';
+            modalBody.replaceChildren();
 
             if (kind === 'pdf') {
-                modalImg.classList.add('hidden');
-                modalImg.removeAttribute('src');
+                const modalFrame = document.createElement('iframe');
+                modalFrame.title = 'PDF document preview';
+                modalFrame.className = 'w-full h-[75vh] rounded-xl border border-slate-200 dark:border-slate-800 bg-white';
                 modalFrame.src = `${url}#toolbar=0&navpanes=0&scrollbar=1`;
-                modalFrame.classList.remove('hidden');
+                modalBody.appendChild(modalFrame);
             } else {
-                modalFrame.classList.add('hidden');
-                modalFrame.removeAttribute('src');
+                const modalImg = document.createElement('img');
+                modalImg.alt = name ? `Preview of ${name}` : 'Full-size file preview';
+                modalImg.className = 'max-h-[75vh] max-w-full w-auto h-auto rounded-xl object-contain shadow-sm';
                 modalImg.src = url;
-                modalImg.classList.remove('hidden');
+                modalBody.appendChild(modalImg);
             }
 
             modal.classList.remove('hidden');
